@@ -107,7 +107,7 @@ class ReplicationGenerate extends OmniCommand
      *
      * @see setCode()
      */
-    public function execute(InputInterface $input, OutputInterface $output)
+    public function execute(InputInterface $input, OutputInterface $output): int
     {
         /**
          * Create Necessary paths if not exists

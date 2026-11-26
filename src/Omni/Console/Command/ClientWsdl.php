@@ -31,7 +31,7 @@ class ClientWsdl extends Command
      * @param OutputInterface $output
      * @return int|null|void
      */
-    public function execute(InputInterface $input, OutputInterface $output)
+    public function execute(InputInterface $input, OutputInterface $output): int
     {
 
         $wsdl = Service::getUrl($this->type, $this->base_url);
