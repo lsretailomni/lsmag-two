@@ -240,6 +240,19 @@ jobs:
         displayName: 'Configure LS Retail & MFTF & Validations'
 
       - script: |
+          # Page loads from the browser must work before any test runs, print what the browser container sees
+          echo "--- Selenium container -> site"
+          for URL in http://mag.localhost.com/ http://mag.localhost.com/admin http://mag.localhost.com/static/frontend/Magento/luma/en_US/requirejs/require.js; do
+            docker exec $(SELENIUM_CONTAINER_ID) curl -sS -m 120 -o /dev/null -w "$URL -> %{http_code} in %{time_total}s\n" "$URL" || echo "$URL -> FAILED"
+          done
+          echo "--- Host -> site"
+          curl -sS -m 120 -o /dev/null -w "http://mag.localhost.com/admin -> %{http_code} in %{time_total}s\n" http://mag.localhost.com/admin || echo "host request FAILED"
+          echo "--- Apache error log"
+          sudo tail -n 50 /var/log/apache2/error.log || true
+        displayName: 'Check site is reachable from the browser'
+        continueOnError: true
+
+      - script: |
           cd $(magentoDirectory)/dev/tests/acceptance
           php ../../../vendor/bin/mftf run:group lsCustomer --verbose || echo "##vso[task.setvariable variable=TEST_FAILURES]$((TEST_FAILURES+1))"
           cat $(magentoDirectory)/var/log/debug.log
@@ -247,6 +260,7 @@ jobs:
           find $(magentoDirectory)/var/log $(magentoDirectory)/dev/tests/acceptance/mftf.log -type f -exec sh -c '>"{}"' \;
         displayName: 'Running Functional tests for group lsCustomer'
         continueOnError: true
+        timeoutInMinutes: 45
 
       - script: |
           cd $(magentoDirectory)/dev/tests/acceptance
@@ -256,6 +270,7 @@ jobs:
           find $(magentoDirectory)/var/log $(magentoDirectory)/dev/tests/acceptance/mftf.log -type f -exec sh -c '>"{}"' \;
         displayName: 'Running Functional tests for group lsPDP'
         continueOnError: true
+        timeoutInMinutes: 45
 
       - script: |
           cd $(magentoDirectory)/dev/tests/acceptance
@@ -265,6 +280,7 @@ jobs:
           find $(magentoDirectory)/var/log $(magentoDirectory)/dev/tests/acceptance/mftf.log -type f -exec sh -c '>"{}"' \;
         displayName: 'Running Functional tests for group lsCms'
         continueOnError: true
+        timeoutInMinutes: 45
 
       - script: |
           cd $(magentoDirectory)/dev/tests/acceptance
@@ -274,6 +290,7 @@ jobs:
           find $(magentoDirectory)/var/log $(magentoDirectory)/dev/tests/acceptance/mftf.log -type f -exec sh -c '>"{}"' \;
         displayName: 'Running Functional tests for group lsReplication'
         continueOnError: true
+        timeoutInMinutes: 45
 
       - script: |
           cd $(magentoDirectory)/dev/tests/acceptance
@@ -283,6 +300,7 @@ jobs:
           find $(magentoDirectory)/var/log $(magentoDirectory)/dev/tests/acceptance/mftf.log -type f -exec sh -c '>"{}"' \;
         displayName: 'Running Functional tests for group lsConfig'
         continueOnError: true
+        timeoutInMinutes: 45
 
       - script: |
           cd $(magentoDirectory)/dev/tests/acceptance
@@ -292,6 +310,7 @@ jobs:
           find $(magentoDirectory)/var/log $(magentoDirectory)/dev/tests/acceptance/mftf.log -type f -exec sh -c '>"{}"' \;
         displayName: 'Running Functional tests for group lsShoppingCart'
         continueOnError: true
+        timeoutInMinutes: 45
 
       - script: |
           RANDOM_NUM=$(shuf -i 1000-9999 -n 1)
@@ -309,10 +328,18 @@ jobs:
           find $(magentoDirectory)/var/log $(magentoDirectory)/dev/tests/acceptance/mftf.log -type f -exec sh -c '>"{}"' \;
         displayName: 'Running Functional tests for group lsCheckout'
         continueOnError: true
+        timeoutInMinutes: 45
 
       - script: |
           docker logs $(SELENIUM_CONTAINER_ID)
         displayName: 'Printing selenium logs'
+        condition: always()
+
+      - script: |
+          sudo tail -n 200 /var/log/apache2/error.log || true
+          sudo tail -n 50 /var/log/apache2/access.log || true
+        displayName: 'Printing apache logs'
+        condition: always()
 
       # Final step to check for failures
       - script: |

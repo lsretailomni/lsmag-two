@@ -113,7 +113,7 @@ class WishlistObserverTest extends AbstractIntegrationTest
         $this->oneLists = $result->getOneList();
         $this->registry->unregister(LSR::REGISTRY_LOYALTY_LOGINRESULT);
 
-        $oneListItems = $result->getOneList()[0]->getItems()->getOneListItem();
+        $oneListItems = $this->getWishlistItems($result->getOneList());
         $found = false;
 
         foreach ((array)$oneListItems as $oneListItem) {
@@ -201,7 +201,7 @@ class WishlistObserverTest extends AbstractIntegrationTest
 
         $this->registry->unregister(LSR::REGISTRY_LOYALTY_LOGINRESULT);
         $this->oneLists = $result->getOneList();
-        $oneListItems = $result->getOneList()[0]->getItems()->getOneListItem();
+        $oneListItems = $this->getWishlistItems($result->getOneList());
         $found = false;
 
         foreach ((array)$oneListItems as $oneListItem) {
@@ -285,7 +285,7 @@ class WishlistObserverTest extends AbstractIntegrationTest
         $this->oneLists = $result->getOneList();
         $this->registry->unregister(LSR::REGISTRY_LOYALTY_LOGINRESULT);
 
-        $oneListItems = $result->getOneList()[0]->getItems()->getOneListItem();
+        $oneListItems = $this->getWishlistItems($result->getOneList());
         $this->assertNotEmpty($oneListItems, 'CS wishlist should have items after update');
 
         $updatedItem = null;
@@ -302,6 +302,29 @@ class WishlistObserverTest extends AbstractIntegrationTest
 
         $this->assertNotNull($updatedItem, 'Updated item should exist in CS wishlist');
         $this->assertEquals(2, (int)$updatedItem->getQuantity(), 'Item quantity should be updated to 2 in CS');
+    }
+
+    /**
+     * Collect the items of all the wish lists of the card, the member is shared and can have more than one list
+     *
+     * @param mixed $oneLists
+     * @return array
+     */
+    private function getWishlistItems($oneLists): array
+    {
+        $items = [];
+
+        foreach ((array)$oneLists as $oneList) {
+            if (!$oneList->getItems()) {
+                continue;
+            }
+
+            foreach ((array)$oneList->getItems()->getOneListItem() as $item) {
+                $items[] = $item;
+            }
+        }
+
+        return $items;
     }
 
     public function tearDown(): void

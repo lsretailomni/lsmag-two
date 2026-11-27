@@ -1416,6 +1416,7 @@ class ContactHelper extends AbstractHelper
             );
             if (!empty($contactEmail)) {
                 $contact  = $contactEmail;
+                $customer->setData('lsr_username', $contact->getUsername());
                 $password = $this->encryptorInterface->decrypt($customer->getData('lsr_password'));
                 if (!empty($password)) {
                     $customerPost['password'] = $password;

@@ -47,13 +47,6 @@ class ResetReplInvStatusTaskTest extends TestCase
      * @magentoAppIsolation enabled
      */
     #[
-        DataFixture(
-            FlatDataReplication::class,
-            [
-                'job_url' => ReplEcommInventoryStatusTask::class,
-                'scope' => ScopeInterface::SCOPE_WEBSITE
-            ]
-        ),
         Config(LSR::SC_SERVICE_ENABLE, AbstractIntegrationTest::ENABLED, 'store', 'default'),
         Config(LSR::SC_SERVICE_BASE_URL, AbstractIntegrationTest::CS_URL, 'store', 'default'),
         Config(LSR::SC_SERVICE_STORE, AbstractIntegrationTest::CS_STORE, 'store', 'default'),
@@ -66,9 +59,17 @@ class ResetReplInvStatusTaskTest extends TestCase
         Config(LSR::SC_SERVICE_LS_CENTRAL_VERSION, AbstractIntegrationTest::LS_VERSION, 'website'),
         Config(LSR::SC_REPLICATION_DEFAULT_BATCHSIZE, AbstractIntegrationTest::DEFAULT_BATCH_SIZE),
         Config(LSR::SC_SERVICE_DEBUG, AbstractIntegrationTest::ENABLED, 'website'),
+        DataFixture(
+            FlatDataReplication::class,
+            [
+                'job_url' => ReplEcommInventoryStatusTask::class,
+                'scope' => ScopeInterface::SCOPE_WEBSITE
+            ]
+        ),
     ]
     public function testExecuteOld()
     {
+        $this->seedMaxKey();
         list($fullReplicationStatus1,
             $fullReplicationConfigPath1,
             $fullReplicationMaxKey1
@@ -90,13 +91,6 @@ class ResetReplInvStatusTaskTest extends TestCase
      * @magentoAppIsolation enabled
      */
     #[
-        DataFixture(
-            FlatDataReplication::class,
-            [
-                'job_url' => ReplEcommInventoryStatusTask::class,
-                'scope' => ScopeInterface::SCOPE_WEBSITE
-            ]
-        ),
         Config(LSR::SC_SERVICE_ENABLE, AbstractIntegrationTest::ENABLED, 'store', 'default'),
         Config(LSR::SC_SERVICE_BASE_URL, AbstractIntegrationTest::CS_URL, 'store', 'default'),
         Config(LSR::SC_SERVICE_STORE, AbstractIntegrationTest::CS_STORE, 'store', 'default'),
@@ -109,9 +103,17 @@ class ResetReplInvStatusTaskTest extends TestCase
         Config(LSR::SC_SERVICE_LS_CENTRAL_VERSION, AbstractIntegrationTest::LS_VERSION, 'website'),
         Config(LSR::SC_REPLICATION_DEFAULT_BATCHSIZE, AbstractIntegrationTest::DEFAULT_BATCH_SIZE),
         Config(LSR::SC_SERVICE_DEBUG, AbstractIntegrationTest::ENABLED, 'website'),
+        DataFixture(
+            FlatDataReplication::class,
+            [
+                'job_url' => ReplEcommInventoryStatusTask::class,
+                'scope' => ScopeInterface::SCOPE_WEBSITE
+            ]
+        ),
     ]
     public function testExecuteNew()
     {
+        $this->seedMaxKey();
         list($fullReplicationStatus1,
             $fullReplicationConfigPath1,
             $fullReplicationMaxKey1
@@ -127,6 +129,21 @@ class ResetReplInvStatusTaskTest extends TestCase
         $this->assertNotNull($fullReplicationStatus2);
         $this->assertNotNull($fullReplicationConfigPath2);
         $this->assertNotNull($fullReplicationMaxKey2);
+    }
+
+    /**
+     * Newer Commerce Service versions do not return a max key for this job, seed one so the reset can be verified
+     *
+     * @return void
+     */
+    protected function seedMaxKey(): void
+    {
+        $this->objectManager->get(\Ls\Replication\Helper\ReplicationHelper::class)->updateConfigValue(
+            '1',
+            ReplEcommInventoryStatusTask::CONFIG_PATH_MAX_KEY,
+            $this->storeManager->getWebsite()->getId(),
+            ScopeInterface::SCOPE_WEBSITES
+        );
     }
 
     public function getRequiredValues()

@@ -56,11 +56,11 @@ class SyncPriceTest extends AbstractTaskTest
     public function updatePrice()
     {
         $storeId           = $this->storeManager->getStore()->getId();
-        $this->addDummyPriceData(
+        $this->modifySpecificItemPrice(AbstractIntegrationTest::SAMPLE_SIMPLE_ITEM_ID);
+        $this->modifySpecificItemPrice(
             AbstractIntegrationTest::SAMPLE_CONFIGURABLE_VARIANT_ITEM_ID,
             AbstractIntegrationTest::SAMPLE_CONFIGURABLE_VARIANT_ID
         );
-        $this->modifySpecificItemPrice(AbstractIntegrationTest::SAMPLE_SIMPLE_ITEM_ID);
         $this->modifySpecificItemPrice(
             AbstractIntegrationTest::SAMPLE_CONFIGURABLE_ITEM_ID,
             null,
@@ -120,6 +120,12 @@ class SyncPriceTest extends AbstractTaskTest
     public function modifySpecificItemPrice($itemId, $variantId = null, $uom = null)
     {
         $simpleItemPrice = $this->cron->getItemPrice($itemId, $variantId, $uom);
+
+        if (empty($simpleItemPrice)) {
+            // Commerce Service has no price for this item, create it
+            $this->addDummyPriceData($itemId, $variantId, $uom);
+            $simpleItemPrice = $this->cron->getItemPrice($itemId, $variantId, $uom);
+        }
 
         $simpleItemPrice->addData(
             [

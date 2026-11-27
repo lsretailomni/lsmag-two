@@ -395,6 +395,7 @@ abstract class AbstractTaskTest extends TestCase
             'website'
         ),
         Config(LSR::SC_REPLICATION_PRODUCT_BATCHSIZE, 5, 'store', 'default'),
+        Config(LSR::SC_REPLICATION_USE_SALES_PRICE, '1', 'website'),
         Config(LSR::SC_SERVICE_DEBUG, AbstractIntegrationTest::ENABLED, 'website'),
     ]
     public function testExecute()
@@ -658,7 +659,7 @@ abstract class AbstractTaskTest extends TestCase
         $price = $this->replPriceInterfaceFactory->create();
         $price->addData(
             [
-                'CurrencyCode' => AbstractIntegrationTest::SAMPLE_CURRENCY_CODE,
+                'CurrencyCode' => $this->storeManager->getStore()->getBaseCurrencyCode(),
                 'EndingDate' => '1900-01-01T00:00:00',
                 'IsDeleted' => 0,
                 'ItemId' => $itemId,
