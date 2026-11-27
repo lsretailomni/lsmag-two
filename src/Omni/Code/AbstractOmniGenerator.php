@@ -2,9 +2,9 @@
 
 namespace Ls\Omni\Code;
 
-use CaseHelper\CaseHelperInterface;
 use Exception;
 use \Ls\Core\Code\AbstractGenerator as CoreGenerator;
+use \Ls\Core\Code\PascalCaseHelper;
 use \Ls\Omni\Service\Metadata;
 use \Ls\Omni\Service\ServiceType;
 
@@ -23,7 +23,7 @@ abstract class AbstractOmniGenerator extends CoreGenerator
     /** @var string */
     public $base_namespace;
 
-    /** @var CaseHelperInterface */
+    /** @var PascalCaseHelper */
     public $case_helper;
 
     /**

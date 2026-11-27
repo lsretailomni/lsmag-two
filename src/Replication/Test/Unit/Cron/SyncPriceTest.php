@@ -17,6 +17,7 @@ use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
 use ReflectionProperty;
+use Magento\Framework\TestFramework\Unit\Helper\MockCreationTrait;
 
 /**
  * Unit test coverage for SyncPrice::resetNonWinnerPrices() and SyncPrice::getPrice()
@@ -35,6 +36,8 @@ use ReflectionProperty;
  */
 class SyncPriceTest extends TestCase
 {
+    use MockCreationTrait;
+
     private const CURRENT_DATE = '2026-07-15';
 
     /**
@@ -172,11 +175,9 @@ class SyncPriceTest extends TestCase
         // without hitting getStorePriceGroups()'s ObjectManager-backed ReplStore lookup (which is
         // unavailable in a unit context). Seed the private cache directly via reflection.
         $prop = new ReflectionProperty(SyncPrice::class, 'storePriceGroups');
-        $prop->setAccessible(true);
         $prop->setValue($instance, []);
 
         $method = new ReflectionMethod(SyncPrice::class, 'resetNonWinnerPrices');
-        $method->setAccessible(true);
         $method->invoke($instance, $winner);
     }
 
@@ -667,9 +668,7 @@ class SyncPriceTest extends TestCase
      */
     private function makeProduct($itemId, $variantId, $uomLabel)
     {
-        $product = $this->getMockBuilder(\stdClass::class)
-            ->addMethods(['getData', 'getAttributeText'])
-            ->getMock();
+        $product = $this->createPartialMockWithReflection(\stdClass::class, ['getData', 'getAttributeText']);
         $product->method('getData')->willReturnCallback(
             function ($key) use ($itemId, $variantId) {
                 if ($key === LSR::LS_ITEM_ID_ATTRIBUTE_CODE) {

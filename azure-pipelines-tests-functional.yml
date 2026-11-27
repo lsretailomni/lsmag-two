@@ -14,7 +14,7 @@ resources:
         MYSQL_USER: mysql
         MYSQL_PASSWORD: mysql
         MYSQL_ROOT_PASSWORD: mysql
-      options: --health-cmd="mysqladmin ping -h localhost -u root --password=mysql || exit 1" --health-interval=10s --health-timeout=5s --health-retries=5
+      options: --health-cmd="mariadb-admin ping -h localhost -u root --password=mysql || exit 1" --health-interval=10s --health-timeout=5s --health-retries=5
 
     - container: opensearch
       image: $(OPEN_SEARCH_IMAGE)
@@ -24,14 +24,18 @@ resources:
       env:
         discovery.type: single-node
         plugins.security.disabled: "true"
+        DISABLE_SECURITY_PLUGIN: "true"
+        DISABLE_INSTALL_DEMO_CONFIG: "true"
         bootstrap.memory_lock: "false"
         OPENSEARCH_JAVA_OPTS: "-Xms256m -Xmx256m"
       options: --health-cmd="curl -f http://localhost:9200 || exit 1" --health-interval=15s --health-timeout=10s --health-retries=10
 
     - container: selenium
-      image: selenium/standalone-chrome-debug:latest
+      # Selenium 4 image (the old standalone-chrome-debug image is Selenium 3 and no longer maintained).
+      # noVNC live view is available on port 7900.
+      image: selenium/standalone-chrome:latest
       ports:
-        - "5900:5900"
+        - "7900:7900"
         - "4444:4444"
       options: --add-host=mag.localhost.com:host-gateway --shm-size=2g --health-cmd="curl -f http://localhost:4444/wd/hub/status || exit 1" --health-interval=10s --health-timeout=5s --health-retries=5
 
@@ -90,14 +94,17 @@ jobs:
           printf '.'
           sleep 1;
           done;
-          CONTAINER_ID=$(docker ps --filter "ancestor=selenium/standalone-chrome-debug" --format "{{.ID}}")
+          CONTAINER_ID=$(docker ps --filter "ancestor=selenium/standalone-chrome" --format "{{.ID}}")
           echo "##vso[task.setvariable variable=SELENIUM_CONTAINER_ID]$CONTAINER_ID"
           echo "Selenium Container ID: $CONTAINER_ID"
         displayName: 'Wait for Selenium to initialise'
 
       - script: |
           sudo apt-get update
-          sudo apt-get install -y apache2 libapache2-mod-php
+          sudo apt-get install -y apache2 libapache2-mod-php$(phpVersion)
+          # Apache must run the same PHP version as the CLI
+          sudo a2dismod php8.3 php8.4 php8.5 2>/dev/null || true
+          sudo a2enmod php$(phpVersion)
           sudo a2enmod rewrite
           sudo service apache2 start
           echo "Apache2 installed and started successfully."
