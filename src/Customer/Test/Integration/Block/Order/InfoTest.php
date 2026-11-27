@@ -242,6 +242,10 @@ class InfoTest extends TestCase
         $this->customerSession->setData(LSR::SESSION_CUSTOMER_CARDID, $customer->getData('lsr_cardid'));
         $order = $this->getRespectiveOrder();
 
+        if (!$order) {
+            $this->markTestSkipped('The test member has no click and collect order in LS Central.');
+        }
+
         if ($order) {
             $output = $this->getHtmlOutputGivenOrder('Ls_Customer::order/info.phtml', $order);
             $this->assertStringContainsString((string)__('Order Information'), $output);
@@ -673,23 +677,36 @@ class InfoTest extends TestCase
 
     public function getRespectiveOrder($isClickAndCollect = true)
     {
-        $orders = $this->orderHelper->getCurrentCustomerOrderHistory();
-        $order  = null;
+        // The default history only holds the 5 latest orders, which test runs keep filling with new orders
+        $orders = $this->orderHelper->getCurrentCustomerOrderHistory(100);
+        $result = null;
+        $fetchesLeft = 30;
 
         foreach ($orders->getSalesEntry() as $order) {
             $orderAddress = $this->orderHelper->getParameterValues($order, "ContactAddress");
-            if (($isClickAndCollect && !$order->getClickAndCollectOrder()) ||
-                !$isClickAndCollect && $order->getClickAndCollectOrder() ||
-                empty($orderAddress->getCountry())
+            if (empty($orderAddress->getCountry())) {
+                continue;
+            }
+
+            if ($fetchesLeft-- <= 0) {
+                break;
+            }
+
+            // The click and collect flag of the history list is not reliable, only the full order has it
+            $fetchedOrder = $this->orderHelper->fetchOrder($order->getId(), $order->getIdType());
+            if (!$fetchedOrder ||
+                (bool)$this->orderHelper->getParameterValues($fetchedOrder, "ClickAndCollectOrder")
+                !== (bool)$isClickAndCollect
             ) {
                 continue;
             }
 
-            $order = $this->orderHelper->fetchOrder($order->getId(), $order->getIdType());
+            $result = $fetchedOrder;
             break;
         }
 
-        return $order;
+        // Return null when no matching order exists, instead of the last non-matching entry of the loop
+        return $result;
     }
 
     public function getHtmlOutputGivenOrder($template, $order)

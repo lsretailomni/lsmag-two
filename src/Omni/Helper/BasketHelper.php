@@ -408,6 +408,13 @@ class BasketHelper extends AbstractHelperOmni
                 break;
             }
         }
+
+        // The product was not added to the Magento wishlist (e.g. the add failed validation),
+        // so there is nothing to sync to Central.
+        if (!$selectedWishListItem) {
+            return $oneList;
+        }
+
         $lineNo = $selectedWishListItem->getWishlistItemId();
 
         [$itemId, $variantId, $uom, $barCode] = $this->getComparisonValuesForProduct($product);
