@@ -24,7 +24,6 @@ resources:
         - "9600:9600"
       env:
         discovery.type: single-node
-        plugins.security.disabled: "true"
         DISABLE_SECURITY_PLUGIN: "true"
         DISABLE_INSTALL_DEMO_CONFIG: "true"
         bootstrap.memory_lock: "false"
