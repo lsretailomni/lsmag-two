@@ -10,6 +10,7 @@ use \Ls\Replication\Test\Integration\AbstractIntegrationTest;
 use Magento\Store\Model\ScopeInterface;
 use Magento\TestFramework\Fixture\Config;
 use Magento\TestFramework\Fixture\DataFixture;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
  * @magentoAppArea adminhtml
@@ -59,6 +60,8 @@ class PriceDataProviderTest extends AbstractDataProvider
         Config(LSR::SC_SERVICE_VERSION, AbstractIntegrationTest::CS_VERSION, 'website'),
         Config(LSR::SC_REPLICATION_DEFAULT_BATCHSIZE, AbstractIntegrationTest::DEFAULT_BATCH_SIZE),
         Config(LSR::SC_SERVICE_DEBUG, AbstractIntegrationTest::ENABLED, 'website'),
+        // Prices come from LS Central sales prices (LineNumber 0, no price list), so the legacy unique key is needed
+        Config(LSR::SC_REPLICATION_USE_SALES_PRICE, '1', 'website'),
         DataFixture(
             FlatDataReplication::class,
             [
@@ -72,10 +75,8 @@ class PriceDataProviderTest extends AbstractDataProvider
         $this->assertDataExists();
     }
 
-    /**
-     * @dataProvider getDataByIdProvider
-     */
     #[
+        DataProvider('getDataByIdProvider'),
         Config(LSR::SC_SERVICE_ENABLE, AbstractIntegrationTest::ENABLED, 'store', 'default'),
         Config(LSR::SC_SERVICE_BASE_URL, AbstractIntegrationTest::CS_URL, 'store', 'default'),
         Config(LSR::SC_SERVICE_STORE, AbstractIntegrationTest::CS_STORE, 'store', 'default'),
@@ -86,6 +87,8 @@ class PriceDataProviderTest extends AbstractDataProvider
         Config(LSR::SC_SERVICE_VERSION, AbstractIntegrationTest::CS_VERSION, 'website'),
         Config(LSR::SC_REPLICATION_DEFAULT_BATCHSIZE, AbstractIntegrationTest::DEFAULT_BATCH_SIZE),
         Config(LSR::SC_SERVICE_DEBUG, AbstractIntegrationTest::ENABLED, 'website'),
+        // Prices come from LS Central sales prices (LineNumber 0, no price list), so the legacy unique key is needed
+        Config(LSR::SC_REPLICATION_USE_SALES_PRICE, '1', 'website'),
         DataFixture(
             FlatDataReplication::class,
             [
