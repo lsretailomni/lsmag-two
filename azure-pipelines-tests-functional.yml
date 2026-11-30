@@ -261,74 +261,68 @@ jobs:
         continueOnError: true
 
       - script: |
-          # Fast browser experiment: the same Chrome flags as MFTF plus variants, so a hang shows up in a minute, not 45
-          cat > /tmp/browser_probe.py <<'PY'
-          import json, os, subprocess, time, urllib.request
+          # The first Chrome session in a fresh Selenium container takes minutes to start. Start it here, patiently,
+          # load the site once and release the only browser slot, so the first MFTF test does not hit that start up.
+          cat > /tmp/browser_warmup.py <<'PY'
+          import json, time, urllib.request
 
           SEL = "http://127.0.0.1:4444"
-          BASE = ["--no-sandbox", "--window-size=1920,1080", "--disable-extensions", "--enable-automation", "--disable-gpu",
+          ARGS = ["--no-sandbox", "--window-size=1920,1080", "--disable-extensions", "--enable-automation", "--disable-gpu",
                   "--enable-Passthrough", "--disable-dev-shm-usage", "--disable-component-update",
-                  "--disable-background-networking", "--disable-domain-reliability", "--disable-breakpad",
-                  "--disable-web-security"]
-          FEATURES = "--disable-features=OptimizationHints"
-          NO_HTTPS = "--disable-features=OptimizationHints,HttpsUpgrades,HttpsFirstBalancedModeAutoEnable,HttpsFirstModeV2ForEngagedSites"
-          cid = os.environ.get("SELENIUM_CONTAINER_ID", "")
-          gw = ""
-          try:
-              gw = subprocess.run(["docker", "exec", cid, "getent", "hosts", "mag.localhost.com"], capture_output=True, text=True).stdout.split()[0]
-          except Exception as e:
-              print("gateway lookup failed", e)
-          print("mag.localhost.com ->", gw)
+                  "--disable-features=OptimizationHints,HttpsUpgrades,HttpsFirstBalancedModeAutoEnable,HttpsFirstModeV2ForEngagedSites",
+                  "--disable-background-networking", "--disable-domain-reliability", "--disable-breakpad", "--disable-web-security"]
 
-          VARIANTS = [
-              ("old mftf flags", BASE + [FEATURES]),
-              ("fixed flags (as in functional.suite.yml)", BASE + [NO_HTTPS]),
-          ]
-          URLS = ["http://mag.localhost.com/admin/admin", "http://mag.localhost.com/"]
-
-          def call(method, path, body=None, timeout=120):
+          def call(method, path, body=None, timeout=60):
               req = urllib.request.Request(SEL + path, method=method, data=json.dumps(body).encode() if body is not None else None,
                                            headers={"Content-Type": "application/json"})
               with urllib.request.urlopen(req, timeout=timeout) as r:
                   return json.loads(r.read() or b"{}")
 
-          for name, args in VARIANTS:
+          def slot_free():
               try:
-                  sid = call("POST", "/session", {"capabilities": {"alwaysMatch": {"browserName": "chrome", "goog:chromeOptions": {"args": args}}}}, timeout=60)["value"]["sessionId"]
+                  nodes = call("GET", "/status", timeout=10)["value"]["nodes"]
+                  return all(slot.get("session") is None for node in nodes for slot in node["slots"])
+              except Exception:
+                  return False
+
+          t = time.time()
+          sid = None
+          for attempt in range(1, 4):
+              try:
+                  sid = call("POST", "/session", {"capabilities": {"alwaysMatch": {"browserName": "chrome", "goog:chromeOptions": {"args": ARGS}}}}, timeout=400)["value"]["sessionId"]
+                  print(f"session {attempt} created after {time.time() - t:.0f}s")
+                  break
               except Exception as e:
-                  print(f"[{name}] session failed: {e}")
-                  continue
+                  print(f"session attempt {attempt} failed after {time.time() - t:.0f}s: {str(e)[:150]}")
+          if sid:
               try:
-                  call("POST", f"/session/{sid}/timeouts", {"pageLoad": 45000})
-                  for url in URLS:
-                      t = time.time()
+                  call("POST", f"/session/{sid}/timeouts", {"pageLoad": 120000})
+                  for url in ["http://mag.localhost.com/admin/admin", "http://mag.localhost.com/"]:
+                      t2 = time.time()
                       try:
-                          res = call("POST", f"/session/{sid}/url", {"url": url}, timeout=90)
-                          err = (res.get("value") or {}).get("message", "") if isinstance(res.get("value"), dict) else ""
+                          call("POST", f"/session/{sid}/url", {"url": url}, timeout=150)
                       except Exception as e:
-                          err = str(e)[:200]
-                      took = time.time() - t
-                      try:
-                          title = call("GET", f"/session/{sid}/title")["value"]
-                          src = len(call("GET", f"/session/{sid}/source")["value"])
-                          cur = call("GET", f"/session/{sid}/url")["value"]
-                      except Exception as e:
-                          title, src, cur = "?", -1, "?"
-                      print(f"[{name}] {url} -> {took:.1f}s title={title!r} source={src} url={cur} err={err[:160]!r}")
+                          print("navigation error", str(e)[:150])
+                      title = call("GET", f"/session/{sid}/title")["value"]
+                      size = len(call("GET", f"/session/{sid}/source")["value"])
+                      print(f"{url} -> {time.time() - t2:.1f}s title={title!r} source={size}")
               finally:
                   try:
                       call("DELETE", f"/session/{sid}")
-                  except Exception:
-                      pass
+                  except Exception as e:
+                      print("delete failed", str(e)[:100])
+          for i in range(60):
+              if slot_free():
+                  print(f"browser slot free after {i}s")
+                  break
+              time.sleep(1)
+          else:
+              print("browser slot still busy")
           PY
-          python3 /tmp/browser_probe.py || true
-          echo "--- Selenium container network view"
-          docker exec $(SELENIUM_CONTAINER_ID) sh -c "cat /etc/hosts; ip route 2>/dev/null; ss -tn 2>/dev/null | head -20" || true
-          echo "--- Apache access log during the probe"
-          sudo tail -n 25 /var/log/apache2/access.log || true
-        displayName: 'Browser probe'
+          python3 /tmp/browser_warmup.py || true
+        displayName: 'Warm up browser'
         continueOnError: true
-        timeoutInMinutes: 15
+        timeoutInMinutes: 20
 
       - script: |
           cd $(magentoDirectory)/dev/tests/acceptance
