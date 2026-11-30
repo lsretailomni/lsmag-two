@@ -190,6 +190,9 @@ jobs:
           php bin/magento config:set admin/security/use_form_key 0
           php bin/magento cache:flush
           vendor/bin/mftf build:project
+          # Chrome 158 tries https://mag.localhost.com first (HTTPS upgrades), nothing listens on 443 and the page stays blank
+          sed -i 's/--disable-features=OptimizationHints/--disable-features=OptimizationHints,HttpsUpgrades,HttpsFirstBalancedModeAutoEnable,HttpsFirstModeV2ForEngagedSites/' dev/tests/acceptance/tests/functional.suite.yml
+          grep -n "disable-features" dev/tests/acceptance/tests/functional.suite.yml
           echo "MAGENTO_BASE_URL=$(MAGENTO_BASE_URL)" > dev/tests/acceptance/.env
           echo "MAGENTO_BACKEND_NAME=$(MAGENTO_BACKEND_NAME)" >> dev/tests/acceptance/.env
           echo "MAGENTO_ADMIN_USERNAME=$(MAGENTO_ADMIN_USERNAME)" >> dev/tests/acceptance/.env
@@ -278,12 +281,8 @@ jobs:
           print("mag.localhost.com ->", gw)
 
           VARIANTS = [
-              ("mftf flags", BASE + [FEATURES]),
-              ("bare", ["--no-sandbox"]),
-              ("no https upgrade", BASE + [NO_HTTPS]),
-              ("no proxy", BASE + [FEATURES, "--no-proxy-server"]),
-              ("host map", BASE + [FEATURES, "--host-resolver-rules=MAP mag.localhost.com " + gw]),
-              ("no https upgrade + no proxy", BASE + [NO_HTTPS, "--no-proxy-server"]),
+              ("old mftf flags", BASE + [FEATURES]),
+              ("fixed flags (as in functional.suite.yml)", BASE + [NO_HTTPS]),
           ]
           URLS = ["http://mag.localhost.com/admin/admin", "http://mag.localhost.com/"]
 
@@ -295,7 +294,7 @@ jobs:
 
           for name, args in VARIANTS:
               try:
-                  sid = call("POST", "/session", {"capabilities": {"alwaysMatch": {"browserName": "chrome", "goog:chromeOptions": {"args": args}}}})["value"]["sessionId"]
+                  sid = call("POST", "/session", {"capabilities": {"alwaysMatch": {"browserName": "chrome", "goog:chromeOptions": {"args": args}}}}, timeout=60)["value"]["sessionId"]
               except Exception as e:
                   print(f"[{name}] session failed: {e}")
                   continue
