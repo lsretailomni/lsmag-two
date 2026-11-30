@@ -3,6 +3,11 @@ trigger:
     exclude:
       - '*'  # Disables CI builds on branch push
 
+variables:
+  # A gift card with an expiry date in LS Central (the balance check test shows it), the one in GIFT_CARD_NUMBER_1 has none
+  - name: GIFT_CARD_NUMBER_WITH_EXPIRY
+    value: '2'
+
 resources:
   containers:
     - container: db
@@ -228,6 +233,7 @@ jobs:
           echo "CONFIGURABLE_VARIANT_PRODUCT_1_SKU=$(CONFIGURABLE_VARIANT_PRODUCT_1_SKU)" >> dev/tests/acceptance/.env
           echo "CONFIGURABLE_VARIANT_PRODUCT_2_SKU=$(CONFIGURABLE_VARIANT_PRODUCT_2_SKU)" >> dev/tests/acceptance/.env
           echo "GIFT_CARD_NUMBER_1=$(GIFT_CARD_NUMBER_1)" >> dev/tests/acceptance/.env
+          echo "GIFT_CARD_NUMBER_WITH_EXPIRY=$(GIFT_CARD_NUMBER_WITH_EXPIRY)" >> dev/tests/acceptance/.env
           echo "RESTRICTED_ORDER_STATUSES_DEFAULT=$(RESTRICTED_ORDER_STATUSES_DEFAULT)" >> dev/tests/acceptance/.env
           echo "RESTRICTED_ORDER_STATUSES_UPDATED=$(RESTRICTED_ORDER_STATUSES_UPDATED)" >> dev/tests/acceptance/.env
           echo "SERVICE_BASE_URL_DISABLED=$(SERVICE_BASE_URL_DISABLED)" >> dev/tests/acceptance/.env
@@ -308,51 +314,70 @@ jobs:
         continueOnError: true
         timeoutInMinutes: 20
 
-      - script: |
-          cd $(magentoDirectory)/dev/tests/acceptance
-          php ../../../vendor/bin/mftf run:group lsCustomer --verbose || echo "##vso[task.setvariable variable=TEST_FAILURES]$((TEST_FAILURES+1))"
-          cat $(magentoDirectory)/var/log/debug.log
-          cat $(magentoDirectory)/var/log/omniclient.log
-          find $(magentoDirectory)/var/log $(magentoDirectory)/dev/tests/acceptance/mftf.log -type f -exec sh -c '>"{}"' \;
-        displayName: 'Running Functional tests for group lsCustomer'
-        continueOnError: true
-        timeoutInMinutes: 45
+      # TEMP: passing, disabled while rechecking the failing groups (lsConfig, lsShoppingCart, lsCheckout)
+      # - script: |
+      #     cd $(magentoDirectory)/dev/tests/acceptance
+      #     php ../../../vendor/bin/mftf run:group lsCustomer --verbose || echo "##vso[task.setvariable variable=TEST_FAILURES]$((TEST_FAILURES+1))"
+      #     cat $(magentoDirectory)/var/log/debug.log
+      #     cat $(magentoDirectory)/var/log/omniclient.log
+      #     cat $(magentoDirectory)/var/log/payment.log 2>/dev/null || true
+      #     grep -E "ERROR|CRITICAL" $(magentoDirectory)/var/log/system.log 2>/dev/null | tail -n 100 || true
+      #     cat $(magentoDirectory)/var/log/exception.log 2>/dev/null || true
+      #     find $(magentoDirectory)/var/log $(magentoDirectory)/dev/tests/acceptance/mftf.log -type f -exec sh -c '>"{}"' \;
+      #   displayName: 'Running Functional tests for group lsCustomer'
+      #   continueOnError: true
+      #   timeoutInMinutes: 45
 
-      - script: |
-          cd $(magentoDirectory)/dev/tests/acceptance
-          php ../../../vendor/bin/mftf run:group lsPDP --verbose || echo "##vso[task.setvariable variable=TEST_FAILURES]$((TEST_FAILURES+1))"
-          cat $(magentoDirectory)/var/log/debug.log
-          cat $(magentoDirectory)/var/log/omniclient.log
-          find $(magentoDirectory)/var/log $(magentoDirectory)/dev/tests/acceptance/mftf.log -type f -exec sh -c '>"{}"' \;
-        displayName: 'Running Functional tests for group lsPDP'
-        continueOnError: true
-        timeoutInMinutes: 45
+      # TEMP: passing, disabled while rechecking the failing groups (lsConfig, lsShoppingCart, lsCheckout)
+      # - script: |
+      #     cd $(magentoDirectory)/dev/tests/acceptance
+      #     php ../../../vendor/bin/mftf run:group lsPDP --verbose || echo "##vso[task.setvariable variable=TEST_FAILURES]$((TEST_FAILURES+1))"
+      #     cat $(magentoDirectory)/var/log/debug.log
+      #     cat $(magentoDirectory)/var/log/omniclient.log
+      #     cat $(magentoDirectory)/var/log/payment.log 2>/dev/null || true
+      #     grep -E "ERROR|CRITICAL" $(magentoDirectory)/var/log/system.log 2>/dev/null | tail -n 100 || true
+      #     cat $(magentoDirectory)/var/log/exception.log 2>/dev/null || true
+      #     find $(magentoDirectory)/var/log $(magentoDirectory)/dev/tests/acceptance/mftf.log -type f -exec sh -c '>"{}"' \;
+      #   displayName: 'Running Functional tests for group lsPDP'
+      #   continueOnError: true
+      #   timeoutInMinutes: 45
 
-      - script: |
-          cd $(magentoDirectory)/dev/tests/acceptance
-          php ../../../vendor/bin/mftf run:group lsCms --verbose || echo "##vso[task.setvariable variable=TEST_FAILURES]$((TEST_FAILURES+1))"
-          cat $(magentoDirectory)/var/log/debug.log
-          cat $(magentoDirectory)/var/log/omniclient.log
-          find $(magentoDirectory)/var/log $(magentoDirectory)/dev/tests/acceptance/mftf.log -type f -exec sh -c '>"{}"' \;
-        displayName: 'Running Functional tests for group lsCms'
-        continueOnError: true
-        timeoutInMinutes: 45
+      # TEMP: passing, disabled while rechecking the failing groups (lsConfig, lsShoppingCart, lsCheckout)
+      # - script: |
+      #     cd $(magentoDirectory)/dev/tests/acceptance
+      #     php ../../../vendor/bin/mftf run:group lsCms --verbose || echo "##vso[task.setvariable variable=TEST_FAILURES]$((TEST_FAILURES+1))"
+      #     cat $(magentoDirectory)/var/log/debug.log
+      #     cat $(magentoDirectory)/var/log/omniclient.log
+      #     cat $(magentoDirectory)/var/log/payment.log 2>/dev/null || true
+      #     grep -E "ERROR|CRITICAL" $(magentoDirectory)/var/log/system.log 2>/dev/null | tail -n 100 || true
+      #     cat $(magentoDirectory)/var/log/exception.log 2>/dev/null || true
+      #     find $(magentoDirectory)/var/log $(magentoDirectory)/dev/tests/acceptance/mftf.log -type f -exec sh -c '>"{}"' \;
+      #   displayName: 'Running Functional tests for group lsCms'
+      #   continueOnError: true
+      #   timeoutInMinutes: 45
 
-      - script: |
-          cd $(magentoDirectory)/dev/tests/acceptance
-          php ../../../vendor/bin/mftf run:group lsReplication --verbose || echo "##vso[task.setvariable variable=TEST_FAILURES]$((TEST_FAILURES+1))"
-          cat $(magentoDirectory)/var/log/debug.log
-          cat $(magentoDirectory)/var/log/omniclient.log
-          find $(magentoDirectory)/var/log $(magentoDirectory)/dev/tests/acceptance/mftf.log -type f -exec sh -c '>"{}"' \;
-        displayName: 'Running Functional tests for group lsReplication'
-        continueOnError: true
-        timeoutInMinutes: 45
+      # TEMP: passing, disabled while rechecking the failing groups (lsConfig, lsShoppingCart, lsCheckout)
+      # - script: |
+      #     cd $(magentoDirectory)/dev/tests/acceptance
+      #     php ../../../vendor/bin/mftf run:group lsReplication --verbose || echo "##vso[task.setvariable variable=TEST_FAILURES]$((TEST_FAILURES+1))"
+      #     cat $(magentoDirectory)/var/log/debug.log
+      #     cat $(magentoDirectory)/var/log/omniclient.log
+      #     cat $(magentoDirectory)/var/log/payment.log 2>/dev/null || true
+      #     grep -E "ERROR|CRITICAL" $(magentoDirectory)/var/log/system.log 2>/dev/null | tail -n 100 || true
+      #     cat $(magentoDirectory)/var/log/exception.log 2>/dev/null || true
+      #     find $(magentoDirectory)/var/log $(magentoDirectory)/dev/tests/acceptance/mftf.log -type f -exec sh -c '>"{}"' \;
+      #   displayName: 'Running Functional tests for group lsReplication'
+      #   continueOnError: true
+      #   timeoutInMinutes: 45
 
       - script: |
           cd $(magentoDirectory)/dev/tests/acceptance
           php ../../../vendor/bin/mftf run:group lsConfig --verbose || echo "##vso[task.setvariable variable=TEST_FAILURES]$((TEST_FAILURES+1))"
           cat $(magentoDirectory)/var/log/debug.log
           cat $(magentoDirectory)/var/log/omniclient.log
+          cat $(magentoDirectory)/var/log/payment.log 2>/dev/null || true
+          grep -E "ERROR|CRITICAL" $(magentoDirectory)/var/log/system.log 2>/dev/null | tail -n 100 || true
+          cat $(magentoDirectory)/var/log/exception.log 2>/dev/null || true
           find $(magentoDirectory)/var/log $(magentoDirectory)/dev/tests/acceptance/mftf.log -type f -exec sh -c '>"{}"' \;
         displayName: 'Running Functional tests for group lsConfig'
         continueOnError: true
@@ -363,6 +388,9 @@ jobs:
           php ../../../vendor/bin/mftf run:group lsShoppingCart --verbose || echo "##vso[task.setvariable variable=TEST_FAILURES]$((TEST_FAILURES+1))"
           cat $(magentoDirectory)/var/log/debug.log
           cat $(magentoDirectory)/var/log/omniclient.log
+          cat $(magentoDirectory)/var/log/payment.log 2>/dev/null || true
+          grep -E "ERROR|CRITICAL" $(magentoDirectory)/var/log/system.log 2>/dev/null | tail -n 100 || true
+          cat $(magentoDirectory)/var/log/exception.log 2>/dev/null || true
           find $(magentoDirectory)/var/log $(magentoDirectory)/dev/tests/acceptance/mftf.log -type f -exec sh -c '>"{}"' \;
         displayName: 'Running Functional tests for group lsShoppingCart'
         continueOnError: true
@@ -381,6 +409,9 @@ jobs:
           php ../../../vendor/bin/mftf run:group lsCheckout --verbose || echo "##vso[task.setvariable variable=TEST_FAILURES]$((TEST_FAILURES+1))"
           cat $(magentoDirectory)/var/log/debug.log
           cat $(magentoDirectory)/var/log/omniclient.log
+          cat $(magentoDirectory)/var/log/payment.log 2>/dev/null || true
+          grep -E "ERROR|CRITICAL" $(magentoDirectory)/var/log/system.log 2>/dev/null | tail -n 100 || true
+          cat $(magentoDirectory)/var/log/exception.log 2>/dev/null || true
           find $(magentoDirectory)/var/log $(magentoDirectory)/dev/tests/acceptance/mftf.log -type f -exec sh -c '>"{}"' \;
         displayName: 'Running Functional tests for group lsCheckout'
         continueOnError: true

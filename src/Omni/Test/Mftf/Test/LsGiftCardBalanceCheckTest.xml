@@ -25,7 +25,7 @@
         <amOnPage url="{{StorefrontCheckGiftCardBalancePage.url}}" stepKey="goToCheckGiftCardBalancePage"/>
         <waitForPageLoad stepKey="waitForStorefrontPageLoad"/>
         <waitForElementVisible selector="{{CheckGiftCardBalanceFormSection.giftCardCodeInput}}" stepKey="assertCheckGiftCardCodeInput"/>
-        <fillField userInput="{{_ENV.GIFT_CARD_NUMBER_1}}" selector="{{CheckGiftCardBalanceFormSection.giftCardCodeInput}}" stepKey="fillGiftCardNo"/>
+        <fillField userInput="{{_ENV.GIFT_CARD_NUMBER_WITH_EXPIRY}}" selector="{{CheckGiftCardBalanceFormSection.giftCardCodeInput}}" stepKey="fillGiftCardNo"/>
         <click selector="{{CheckGiftCardBalanceFormSection.checkBalanceBtn}}" stepKey="clickCheckGiftCardBalanceBtn" />
 
         <waitForElementVisible selector="{{CheckGiftCardBalanceInfoSection.giftCardInfoBalanceLabel}}" stepKey="validateCheckGiftCardBalanceLabel"/>
