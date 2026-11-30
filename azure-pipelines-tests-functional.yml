@@ -245,6 +245,9 @@ jobs:
           for URL in http://mag.localhost.com/ http://mag.localhost.com/admin http://mag.localhost.com/static/frontend/Magento/luma/en_US/requirejs/require.js; do
             docker exec $(SELENIUM_CONTAINER_ID) curl -sS -m 120 -o /dev/null -w "$URL -> %{http_code} in %{time_total}s\n" "$URL" || echo "$URL -> FAILED"
           done
+          echo "--- Admin login page as the browser container gets it"
+          docker exec $(SELENIUM_CONTAINER_ID) curl -sSL -m 120 -o /tmp/admin.html -w "final url %{url_effective} -> %{http_code}\n" http://mag.localhost.com/admin/admin || echo "admin login page FAILED"
+          docker exec $(SELENIUM_CONTAINER_ID) sh -c "grep -o '<title>[^<]*' /tmp/admin.html; echo 'username fields:' \$(grep -c 'id=\"username\"' /tmp/admin.html)"
           echo "--- Host -> site"
           curl -sS -m 120 -o /dev/null -w "http://mag.localhost.com/admin -> %{http_code} in %{time_total}s\n" http://mag.localhost.com/admin || echo "host request FAILED"
           echo "--- Apache error log"
@@ -340,6 +343,25 @@ jobs:
           sudo tail -n 50 /var/log/apache2/access.log || true
         displayName: 'Printing apache logs'
         condition: always()
+
+      # Screenshots and page dumps MFTF saves when a step fails, plus the web server logs, to see what the browser saw
+      - script: |
+          OUT=$(magentoDirectory)/dev/tests/acceptance/tests/_output
+          mkdir -p "$OUT/server-logs"
+          sudo cp /var/log/apache2/access.log /var/log/apache2/error.log "$OUT/server-logs/" || true
+          docker logs $(SELENIUM_CONTAINER_ID) > "$OUT/server-logs/selenium.log" 2>&1 || true
+          sudo chmod -R a+r "$OUT" || true
+        displayName: 'Collecting MFTF output'
+        condition: always()
+
+      - task: PublishPipelineArtifact@1
+        inputs:
+          targetPath: '$(magentoDirectory)/dev/tests/acceptance/tests/_output'
+          artifact: 'mftf-output'
+          publishLocation: 'pipeline'
+        displayName: 'Publishing MFTF output'
+        condition: always()
+        continueOnError: true
 
       # Final step to check for failures
       - script: |
