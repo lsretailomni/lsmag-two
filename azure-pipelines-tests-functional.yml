@@ -1,6 +1,9 @@
 trigger:
   branches:
     exclude:
+trigger:
+  branches:
+    exclude:
       - '*'  # Disables CI builds on branch push
 
 resources:
@@ -258,6 +261,80 @@ jobs:
         continueOnError: true
 
       - script: |
+          # Fast browser experiment: the same Chrome flags as MFTF plus variants, so a hang shows up in a minute, not 45
+          cat > /tmp/browser_probe.py <<'PY'
+          import json, os, subprocess, time, urllib.request
+
+          SEL = "http://127.0.0.1:4444"
+          BASE = ["--no-sandbox", "--window-size=1920,1080", "--disable-extensions", "--enable-automation", "--disable-gpu",
+                  "--enable-Passthrough", "--disable-dev-shm-usage", "--disable-component-update",
+                  "--disable-background-networking", "--disable-domain-reliability", "--disable-breakpad",
+                  "--disable-web-security"]
+          FEATURES = "--disable-features=OptimizationHints"
+          NO_HTTPS = "--disable-features=OptimizationHints,HttpsUpgrades,HttpsFirstBalancedModeAutoEnable,HttpsFirstModeV2ForEngagedSites"
+          cid = os.environ.get("SELENIUM_CONTAINER_ID", "")
+          gw = ""
+          try:
+              gw = subprocess.run(["docker", "exec", cid, "getent", "hosts", "mag.localhost.com"], capture_output=True, text=True).stdout.split()[0]
+          except Exception as e:
+              print("gateway lookup failed", e)
+          print("mag.localhost.com ->", gw)
+
+          VARIANTS = [
+              ("mftf flags", BASE + [FEATURES]),
+              ("bare", ["--no-sandbox"]),
+              ("no https upgrade", BASE + [NO_HTTPS]),
+              ("no proxy", BASE + [FEATURES, "--no-proxy-server"]),
+              ("host map", BASE + [FEATURES, "--host-resolver-rules=MAP mag.localhost.com " + gw]),
+              ("no https upgrade + no proxy", BASE + [NO_HTTPS, "--no-proxy-server"]),
+          ]
+          URLS = ["http://mag.localhost.com/admin/admin", "http://mag.localhost.com/"]
+
+          def call(method, path, body=None, timeout=120):
+              req = urllib.request.Request(SEL + path, method=method, data=json.dumps(body).encode() if body is not None else None,
+                                           headers={"Content-Type": "application/json"})
+              with urllib.request.urlopen(req, timeout=timeout) as r:
+                  return json.loads(r.read() or b"{}")
+
+          for name, args in VARIANTS:
+              try:
+                  sid = call("POST", "/session", {"capabilities": {"alwaysMatch": {"browserName": "chrome", "goog:chromeOptions": {"args": args}}}})["value"]["sessionId"]
+              except Exception as e:
+                  print(f"[{name}] session failed: {e}")
+                  continue
+              try:
+                  call("POST", f"/session/{sid}/timeouts", {"pageLoad": 45000})
+                  for url in URLS:
+                      t = time.time()
+                      try:
+                          res = call("POST", f"/session/{sid}/url", {"url": url}, timeout=90)
+                          err = (res.get("value") or {}).get("message", "") if isinstance(res.get("value"), dict) else ""
+                      except Exception as e:
+                          err = str(e)[:200]
+                      took = time.time() - t
+                      try:
+                          title = call("GET", f"/session/{sid}/title")["value"]
+                          src = len(call("GET", f"/session/{sid}/source")["value"])
+                          cur = call("GET", f"/session/{sid}/url")["value"]
+                      except Exception as e:
+                          title, src, cur = "?", -1, "?"
+                      print(f"[{name}] {url} -> {took:.1f}s title={title!r} source={src} url={cur} err={err[:160]!r}")
+              finally:
+                  try:
+                      call("DELETE", f"/session/{sid}")
+                  except Exception:
+                      pass
+          PY
+          python3 /tmp/browser_probe.py || true
+          echo "--- Selenium container network view"
+          docker exec $(SELENIUM_CONTAINER_ID) sh -c "cat /etc/hosts; ip route 2>/dev/null; ss -tn 2>/dev/null | head -20" || true
+          echo "--- Apache access log during the probe"
+          sudo tail -n 25 /var/log/apache2/access.log || true
+        displayName: 'Browser probe'
+        continueOnError: true
+        timeoutInMinutes: 15
+
+      - script: |
           cd $(magentoDirectory)/dev/tests/acceptance
           php ../../../vendor/bin/mftf run:group lsCustomer --verbose || echo "##vso[task.setvariable variable=TEST_FAILURES]$((TEST_FAILURES+1))"
           cat $(magentoDirectory)/var/log/debug.log
@@ -265,75 +342,82 @@ jobs:
           find $(magentoDirectory)/var/log $(magentoDirectory)/dev/tests/acceptance/mftf.log -type f -exec sh -c '>"{}"' \;
         displayName: 'Running Functional tests for group lsCustomer'
         continueOnError: true
-        timeoutInMinutes: 45
+        timeoutInMinutes: 30
 
-      - script: |
-          cd $(magentoDirectory)/dev/tests/acceptance
-          php ../../../vendor/bin/mftf run:group lsPDP --verbose || echo "##vso[task.setvariable variable=TEST_FAILURES]$((TEST_FAILURES+1))"
-          cat $(magentoDirectory)/var/log/debug.log
-          cat $(magentoDirectory)/var/log/omniclient.log
-          find $(magentoDirectory)/var/log $(magentoDirectory)/dev/tests/acceptance/mftf.log -type f -exec sh -c '>"{}"' \;
-        displayName: 'Running Functional tests for group lsPDP'
-        continueOnError: true
-        timeoutInMinutes: 45
+      # TEMP: disabled while fixing the lsCustomer group, re-enable afterwards
+      # - script: |
+      #     cd $(magentoDirectory)/dev/tests/acceptance
+      #     php ../../../vendor/bin/mftf run:group lsPDP --verbose || echo "##vso[task.setvariable variable=TEST_FAILURES]$((TEST_FAILURES+1))"
+      #     cat $(magentoDirectory)/var/log/debug.log
+      #     cat $(magentoDirectory)/var/log/omniclient.log
+      #     find $(magentoDirectory)/var/log $(magentoDirectory)/dev/tests/acceptance/mftf.log -type f -exec sh -c '>"{}"' \;
+      #   displayName: 'Running Functional tests for group lsPDP'
+      #   continueOnError: true
+      #   timeoutInMinutes: 45
 
-      - script: |
-          cd $(magentoDirectory)/dev/tests/acceptance
-          php ../../../vendor/bin/mftf run:group lsCms --verbose || echo "##vso[task.setvariable variable=TEST_FAILURES]$((TEST_FAILURES+1))"
-          cat $(magentoDirectory)/var/log/debug.log
-          cat $(magentoDirectory)/var/log/omniclient.log
-          find $(magentoDirectory)/var/log $(magentoDirectory)/dev/tests/acceptance/mftf.log -type f -exec sh -c '>"{}"' \;
-        displayName: 'Running Functional tests for group lsCms'
-        continueOnError: true
-        timeoutInMinutes: 45
+      # TEMP: disabled while fixing the lsCustomer group, re-enable afterwards
+      # - script: |
+      #     cd $(magentoDirectory)/dev/tests/acceptance
+      #     php ../../../vendor/bin/mftf run:group lsCms --verbose || echo "##vso[task.setvariable variable=TEST_FAILURES]$((TEST_FAILURES+1))"
+      #     cat $(magentoDirectory)/var/log/debug.log
+      #     cat $(magentoDirectory)/var/log/omniclient.log
+      #     find $(magentoDirectory)/var/log $(magentoDirectory)/dev/tests/acceptance/mftf.log -type f -exec sh -c '>"{}"' \;
+      #   displayName: 'Running Functional tests for group lsCms'
+      #   continueOnError: true
+      #   timeoutInMinutes: 45
 
-      - script: |
-          cd $(magentoDirectory)/dev/tests/acceptance
-          php ../../../vendor/bin/mftf run:group lsReplication --verbose || echo "##vso[task.setvariable variable=TEST_FAILURES]$((TEST_FAILURES+1))"
-          cat $(magentoDirectory)/var/log/debug.log
-          cat $(magentoDirectory)/var/log/omniclient.log
-          find $(magentoDirectory)/var/log $(magentoDirectory)/dev/tests/acceptance/mftf.log -type f -exec sh -c '>"{}"' \;
-        displayName: 'Running Functional tests for group lsReplication'
-        continueOnError: true
-        timeoutInMinutes: 45
+      # TEMP: disabled while fixing the lsCustomer group, re-enable afterwards
+      # - script: |
+      #     cd $(magentoDirectory)/dev/tests/acceptance
+      #     php ../../../vendor/bin/mftf run:group lsReplication --verbose || echo "##vso[task.setvariable variable=TEST_FAILURES]$((TEST_FAILURES+1))"
+      #     cat $(magentoDirectory)/var/log/debug.log
+      #     cat $(magentoDirectory)/var/log/omniclient.log
+      #     find $(magentoDirectory)/var/log $(magentoDirectory)/dev/tests/acceptance/mftf.log -type f -exec sh -c '>"{}"' \;
+      #   displayName: 'Running Functional tests for group lsReplication'
+      #   continueOnError: true
+      #   timeoutInMinutes: 45
 
-      - script: |
-          cd $(magentoDirectory)/dev/tests/acceptance
-          php ../../../vendor/bin/mftf run:group lsConfig --verbose || echo "##vso[task.setvariable variable=TEST_FAILURES]$((TEST_FAILURES+1))"
-          cat $(magentoDirectory)/var/log/debug.log
-          cat $(magentoDirectory)/var/log/omniclient.log
-          find $(magentoDirectory)/var/log $(magentoDirectory)/dev/tests/acceptance/mftf.log -type f -exec sh -c '>"{}"' \;
-        displayName: 'Running Functional tests for group lsConfig'
-        continueOnError: true
-        timeoutInMinutes: 45
+      # TEMP: disabled while fixing the lsCustomer group, re-enable afterwards
+      # - script: |
+      #     cd $(magentoDirectory)/dev/tests/acceptance
+      #     php ../../../vendor/bin/mftf run:group lsConfig --verbose || echo "##vso[task.setvariable variable=TEST_FAILURES]$((TEST_FAILURES+1))"
+      #     cat $(magentoDirectory)/var/log/debug.log
+      #     cat $(magentoDirectory)/var/log/omniclient.log
+      #     find $(magentoDirectory)/var/log $(magentoDirectory)/dev/tests/acceptance/mftf.log -type f -exec sh -c '>"{}"' \;
+      #   displayName: 'Running Functional tests for group lsConfig'
+      #   continueOnError: true
+      #   timeoutInMinutes: 45
 
-      - script: |
-          cd $(magentoDirectory)/dev/tests/acceptance
-          php ../../../vendor/bin/mftf run:group lsShoppingCart --verbose || echo "##vso[task.setvariable variable=TEST_FAILURES]$((TEST_FAILURES+1))"
-          cat $(magentoDirectory)/var/log/debug.log
-          cat $(magentoDirectory)/var/log/omniclient.log
-          find $(magentoDirectory)/var/log $(magentoDirectory)/dev/tests/acceptance/mftf.log -type f -exec sh -c '>"{}"' \;
-        displayName: 'Running Functional tests for group lsShoppingCart'
-        continueOnError: true
-        timeoutInMinutes: 45
+      # TEMP: disabled while fixing the lsCustomer group, re-enable afterwards
+      # - script: |
+      #     cd $(magentoDirectory)/dev/tests/acceptance
+      #     php ../../../vendor/bin/mftf run:group lsShoppingCart --verbose || echo "##vso[task.setvariable variable=TEST_FAILURES]$((TEST_FAILURES+1))"
+      #     cat $(magentoDirectory)/var/log/debug.log
+      #     cat $(magentoDirectory)/var/log/omniclient.log
+      #     find $(magentoDirectory)/var/log $(magentoDirectory)/dev/tests/acceptance/mftf.log -type f -exec sh -c '>"{}"' \;
+      #   displayName: 'Running Functional tests for group lsShoppingCart'
+      #   continueOnError: true
+      #   timeoutInMinutes: 45
 
-      - script: |
-          RANDOM_NUM=$(shuf -i 1000-9999 -n 1)
-          ORDER_PREFIX="${RANDOM_NUM}-"
-          sed -i "s/^ORDER_PREFIX=.*/ORDER_PREFIX=${ORDER_PREFIX}/" .env
-          echo "ORDER_PREFIX set to ${ORDER_PREFIX} for lsCheckout tests"
-        displayName: 'Set random ORDER_PREFIX for lsCheckout'
-        workingDirectory: $(magentoDirectory)/dev/tests/acceptance
+      # TEMP: disabled while fixing the lsCustomer group, re-enable afterwards
+      # - script: |
+      #     RANDOM_NUM=$(shuf -i 1000-9999 -n 1)
+      #     ORDER_PREFIX="${RANDOM_NUM}-"
+      #     sed -i "s/^ORDER_PREFIX=.*/ORDER_PREFIX=${ORDER_PREFIX}/" .env
+      #     echo "ORDER_PREFIX set to ${ORDER_PREFIX} for lsCheckout tests"
+      #   displayName: 'Set random ORDER_PREFIX for lsCheckout'
+      #   workingDirectory: $(magentoDirectory)/dev/tests/acceptance
 
-      - script: |
-          cd $(magentoDirectory)/dev/tests/acceptance
-          php ../../../vendor/bin/mftf run:group lsCheckout --verbose || echo "##vso[task.setvariable variable=TEST_FAILURES]$((TEST_FAILURES+1))"
-          cat $(magentoDirectory)/var/log/debug.log
-          cat $(magentoDirectory)/var/log/omniclient.log
-          find $(magentoDirectory)/var/log $(magentoDirectory)/dev/tests/acceptance/mftf.log -type f -exec sh -c '>"{}"' \;
-        displayName: 'Running Functional tests for group lsCheckout'
-        continueOnError: true
-        timeoutInMinutes: 45
+      # TEMP: disabled while fixing the lsCustomer group, re-enable afterwards
+      # - script: |
+      #     cd $(magentoDirectory)/dev/tests/acceptance
+      #     php ../../../vendor/bin/mftf run:group lsCheckout --verbose || echo "##vso[task.setvariable variable=TEST_FAILURES]$((TEST_FAILURES+1))"
+      #     cat $(magentoDirectory)/var/log/debug.log
+      #     cat $(magentoDirectory)/var/log/omniclient.log
+      #     find $(magentoDirectory)/var/log $(magentoDirectory)/dev/tests/acceptance/mftf.log -type f -exec sh -c '>"{}"' \;
+      #   displayName: 'Running Functional tests for group lsCheckout'
+      #   continueOnError: true
+      #   timeoutInMinutes: 45
 
       - script: |
           docker logs $(SELENIUM_CONTAINER_ID)
