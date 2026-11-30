@@ -26,6 +26,8 @@ resources:
         discovery.type: single-node
         DISABLE_SECURITY_PLUGIN: "true"
         DISABLE_INSTALL_DEMO_CONFIG: "true"
+        # CI runners are fairly full, OpenSearch would otherwise block index creation at its disk watermarks
+        cluster.routing.allocation.disk.threshold_enabled: "false"
         bootstrap.memory_lock: "false"
         OPENSEARCH_JAVA_OPTS: "-Xms256m -Xmx256m"
       options: --health-cmd="curl -f http://localhost:9200 || exit 1" --health-interval=15s --health-timeout=10s --health-retries=10
@@ -177,6 +179,13 @@ jobs:
             for FILE in $(ls $LOG 2>/dev/null); do
               echo "===== $FILE ====="
               cat "$FILE"
+            done
+          done
+          # Replication errors (the real exception behind a failed product, deadlocks...) are only in these logs
+          for LOG in "$(magentoDirectory)/var/log/replication.log" "$(magentoDirectory)/dev/tests/integration/tmp/sandbox-*/var/log/replication.log" "$(magentoDirectory)/var/log/exception.log" "$(magentoDirectory)/dev/tests/integration/tmp/sandbox-*/var/log/exception.log" "$(magentoDirectory)/dev/tests/integration/tmp/sandbox-*/var/log/system.log"; do
+            for FILE in $(ls $LOG 2>/dev/null); do
+              echo "===== $FILE (last 3000 lines, batch upsert noise removed) ====="
+              grep -v "Batch upsert" "$FILE" | tail -n 3000
             done
           done
         displayName: 'Testing Logs'

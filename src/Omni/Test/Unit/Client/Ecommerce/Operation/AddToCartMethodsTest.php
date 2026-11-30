@@ -108,58 +108,56 @@ class AddToCartMethodsTest extends OmniClientSetupTest
         $this->assertInstanceOf(ArrayOfOrderLine::class, $result->getOrderLines());
     }
 
-    // TODO: Disabled - the valid coupon code is not available in LS Central (BC):
-    // "[1000] Coupon Header not found". This is a BC data/setup issue. Re-enable once resolved.
-    //
-    // /**
-    //  * Apply Coupon as Published Offer with Card Id
-    //  * @throws InvalidEnumException
-    //  */
-    // public function testApplyCoupon()
-    // {
-    //     $listItems = new OneListItem();
-    //     $listItems->setItemId($this->getEnvironmentVariableValueGivenName('SIMPLE_ITEM_ID'));
-    //     $listItems->setQuantity(1);
-    //     $itemsArray = new ArrayOfOneListItem();
-    //     $itemsArray->setOneListItem($listItems);
-    //     $oneListRequest = new OneList();
-    //     $oneListRequest->setItems($itemsArray);
-    //     $oneListRequest->setCardId($this->getEnvironmentVariableValueGivenName('CARD_ID'));
-    //     $oneListRequest->setStoreId($this->getEnvironmentVariableValueGivenName('STORE_ID'));
-    //     $oneListRequest->setListType(ListType::BASKET);
-    //     $offer  = new OneListPublishedOffer();
-    //     $offers = new ArrayOfOneListPublishedOffer();
-    //     $offers->setOneListPublishedOffer($offer);
-    //     $offer->setId($this->getEnvironmentVariableValueGivenName('COUPON_CODE'));
-    //     $offer->setType('Coupon');
-    //     $oneListRequest->setPublishedOffers($offers);
-    //     $oneListRequest->setListType(ListType::BASKET);
-    //     $entity = new OneListCalculate();
-    //     $entity->setOneList($oneListRequest);
-    //     $response = $this->executeMethod("OneListCalculate", $entity);
-    //     $oneList = $response ? $response->getResult() : null;
-    //     $this->assertInstanceOf(Order::class, $oneList);
-    //     $this->assertEquals($this->getEnvironmentVariableValueGivenName('CARD_ID'), $oneList->getCardId());
-    //     $this->assertEquals($this->getEnvironmentVariableValueGivenName('STORE_ID'), $oneList->getStoreId());
-    //     $this->assertTrue(is_string($oneList->getOrderType()));
-    //     $this->assertEquals(OrderType::SALE, $oneList->getOrderType());
-    //     $this->assertInstanceOf(ArrayOfOrderLine::class, $oneList->getOrderLines());
-    //     $this->assertInstanceOf(ArrayOfOrderDiscountLine::class, $oneList->getOrderDiscountLines());
-    //     $this->assertGreaterThan(0, $oneList->getTotalAmount());
-    //     $this->assertGreaterThan(0, $oneList->getTotalNetAmount());
-    //     $this->assertGreaterThan(0, $oneList->getTotalDiscount());
-    //     $discountExists = false;
-    //
-    //     foreach ($oneList->getOrderDiscountLines() as $oneListItemDiscount) {
-    //         if ($oneListItemDiscount->getOfferNumber() ==
-    //             $this->getEnvironmentVariableValueGivenName('COUPON_CODE')) {
-    //             $discountExists = true;
-    //             break;
-    //         }
-    //     }
-    //
-    //     $this->assertTrue($discountExists);
-    // }
+    /**
+     * Apply Coupon as Published Offer with Card Id
+     * @throws InvalidEnumException
+     */
+    public function testApplyCoupon()
+    {
+        $listItems = new OneListItem();
+        $listItems->setItemId($this->getEnvironmentVariableValueGivenName('SIMPLE_ITEM_ID'));
+        $listItems->setQuantity(1);
+        $itemsArray = new ArrayOfOneListItem();
+        $itemsArray->setOneListItem($listItems);
+        $oneListRequest = new OneList();
+        $oneListRequest->setItems($itemsArray);
+        $oneListRequest->setCardId($this->getEnvironmentVariableValueGivenName('CARD_ID'));
+        $oneListRequest->setStoreId($this->getEnvironmentVariableValueGivenName('STORE_ID'));
+        $oneListRequest->setListType(ListType::BASKET);
+        $offer  = new OneListPublishedOffer();
+        $offers = new ArrayOfOneListPublishedOffer();
+        $offers->setOneListPublishedOffer($offer);
+        $offer->setId($this->getEnvironmentVariableValueGivenName('COUPON_CODE'));
+        $offer->setType('Coupon');
+        $oneListRequest->setPublishedOffers($offers);
+        $oneListRequest->setListType(ListType::BASKET);
+        $entity = new OneListCalculate();
+        $entity->setOneList($oneListRequest);
+        $response = $this->executeMethod("OneListCalculate", $entity);
+        $oneList = $response ? $response->getResult() : null;
+        $this->assertInstanceOf(Order::class, $oneList);
+        $this->assertEquals($this->getEnvironmentVariableValueGivenName('CARD_ID'), $oneList->getCardId());
+        $this->assertEquals($this->getEnvironmentVariableValueGivenName('STORE_ID'), $oneList->getStoreId());
+        $this->assertTrue(is_string($oneList->getOrderType()));
+        $this->assertEquals(OrderType::SALE, $oneList->getOrderType());
+        $this->assertInstanceOf(ArrayOfOrderLine::class, $oneList->getOrderLines());
+        $this->assertInstanceOf(ArrayOfOrderDiscountLine::class, $oneList->getOrderDiscountLines());
+        $this->assertGreaterThan(0, $oneList->getTotalAmount());
+        $this->assertGreaterThan(0, $oneList->getTotalNetAmount());
+        $this->assertGreaterThan(0, $oneList->getTotalDiscount());
+        $discountExists = false;
+
+        foreach ($oneList->getOrderDiscountLines() as $oneListItemDiscount) {
+            // The coupon is returned in the coupon code, the offer number is empty for coupon discounts
+            if ($oneListItemDiscount->getCouponCode() ==
+                $this->getEnvironmentVariableValueGivenName('COUPON_CODE')) {
+                $discountExists = true;
+                break;
+            }
+        }
+
+        $this->assertTrue($discountExists);
+    }
 
     /**
      * Save Wish type one list

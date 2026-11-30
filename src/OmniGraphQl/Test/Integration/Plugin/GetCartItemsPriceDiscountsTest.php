@@ -65,50 +65,47 @@ class GetCartItemsPriceDiscountsTest extends GraphQlTestBase
         $this->basketHelper    = $this->objectManager->create(BasketHelper::class);
     }
 
-    // TODO: Disabled - the valid coupon code is not available in LS Central (BC):
-    // "[1000] Coupon Header not found". This is a BC data/setup issue. Re-enable once resolved.
-    //
-    // /**
-    //  * @magentoAppIsolation enabled
-    //  */
-    // #[
-    //     AppArea('graphql'),
-    //     Config(LSR::SC_SERVICE_ENABLE, AbstractIntegrationTest::LS_MAG_ENABLE, 'store', 'default'),
-    //     Config(LSR::SC_SERVICE_BASE_URL, AbstractIntegrationTest::CS_URL, 'store', 'default'),
-    //     Config(LSR::SC_SERVICE_STORE, AbstractIntegrationTest::CS_STORE, 'store', 'default'),
-    //     Config(LSR::SC_SERVICE_VERSION, AbstractIntegrationTest::CS_VERSION, 'store', 'default'),
-    //     Config(LSR::LS_INDUSTRY_VALUE, AbstractIntegrationTest::RETAIL_INDUSTRY, 'store', 'default')
-    // ]
-    // public function testUpdateCartItem()
-    // {
-    //     $customer        = $this->getOrCreateCustomer();
-    //     $product         = $this->getOrCreateProduct();
-    //     $this->authToken = $this->loginAndFetchToken();
-    //     $emptyCart       = $this->createCustomerEmptyCart($customer->getId());
-    //     $cart            = $this->addSimpleProduct($emptyCart, $product);
-    //     $cart->setCouponCode(AbstractIntegrationTest::VALID_COUPON_CODE)->collectTotals()->save();
-    //     $maskedQuoteId = $this->maskedQuote->execute($cart->getId());
-    //     $query         = $this->getQuery($maskedQuoteId);
-    //     $this->eventManager->dispatch('checkout_cart_save_after', ['items' => $cart->getAllVisibleItems()]);
-    //
-    //     $headerMap = ['Authorization' => 'Bearer ' . $this->authToken];
-    //     $response  = $this->graphQlQuery(
-    //         $query,
-    //         [],
-    //         '',
-    //         $headerMap
-    //     );
-    //
-    //     $basketData         = $this->basketHelper->getOneListCalculationFromCheckoutSession();
-    //     $discountOrderLines = $basketData->getOrderDiscountLines()->getOrderDiscountLine();
-    //
-    //     $this->assertNotNull($response);
-    //     $this->assertArrayHasKey('lsdiscount', $response['cart']['prices']);
-    //     $this->assertArrayHasKey('lstax', $response['cart']['prices']);
-    //     $this->assertNotEquals(0, $response['cart']['prices']['lsdiscount']['amount']['value']);
-    //     $this->assertNotEquals(0, $response['cart']['prices']['lstax']['amount']['value']);
-    //     $this->assertGreaterThan(0, count($discountOrderLines));
-    // }
+    /**
+     * @magentoAppIsolation enabled
+     */
+    #[
+        AppArea('graphql'),
+        Config(LSR::SC_SERVICE_ENABLE, AbstractIntegrationTest::LS_MAG_ENABLE, 'store', 'default'),
+        Config(LSR::SC_SERVICE_BASE_URL, AbstractIntegrationTest::CS_URL, 'store', 'default'),
+        Config(LSR::SC_SERVICE_STORE, AbstractIntegrationTest::CS_STORE, 'store', 'default'),
+        Config(LSR::SC_SERVICE_VERSION, AbstractIntegrationTest::CS_VERSION, 'store', 'default'),
+        Config(LSR::LS_INDUSTRY_VALUE, AbstractIntegrationTest::RETAIL_INDUSTRY, 'store', 'default')
+    ]
+    public function testUpdateCartItem()
+    {
+        $customer        = $this->getOrCreateCustomer();
+        $product         = $this->getOrCreateProduct();
+        $this->authToken = $this->loginAndFetchToken();
+        $emptyCart       = $this->createCustomerEmptyCart($customer->getId());
+        $cart            = $this->addSimpleProduct($emptyCart, $product);
+        $cart->setCouponCode(AbstractIntegrationTest::VALID_COUPON_CODE)->collectTotals()->save();
+        $maskedQuoteId = $this->maskedQuote->execute($cart->getId());
+        $query         = $this->getQuery($maskedQuoteId);
+        $this->eventManager->dispatch('checkout_cart_save_after', ['items' => $cart->getAllVisibleItems()]);
+
+        $headerMap = ['Authorization' => 'Bearer ' . $this->authToken];
+        $response  = $this->graphQlQuery(
+            $query,
+            [],
+            '',
+            $headerMap
+        );
+
+        $basketData         = $this->basketHelper->getOneListCalculationFromCheckoutSession();
+        $discountOrderLines = $basketData->getOrderDiscountLines()->getOrderDiscountLine();
+
+        $this->assertNotNull($response);
+        $this->assertArrayHasKey('lsdiscount', $response['cart']['prices']);
+        $this->assertArrayHasKey('lstax', $response['cart']['prices']);
+        $this->assertNotEquals(0, $response['cart']['prices']['lsdiscount']['amount']['value']);
+        $this->assertNotEquals(0, $response['cart']['prices']['lstax']['amount']['value']);
+        $this->assertGreaterThan(0, count($discountOrderLines));
+    }
 
     /**
      * @param string $maskedQuoteId
