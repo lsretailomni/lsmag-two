@@ -1,9 +1,6 @@
 trigger:
   branches:
     exclude:
-trigger:
-  branches:
-    exclude:
       - '*'  # Disables CI builds on branch push
 
 resources:
