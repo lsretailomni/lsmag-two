@@ -1,4 +1,4 @@
-# LS Ecommerce - Magento Integration (V2.12.0)
+# LS Ecommerce - Magento Integration (V2.12.1)
 
 ## Compatibility
 
