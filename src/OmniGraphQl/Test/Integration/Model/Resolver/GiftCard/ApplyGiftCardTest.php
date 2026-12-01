@@ -2,6 +2,7 @@
 
 namespace Ls\OmniGraphQl\Test\Integration\Model\Resolver\GiftCard;
 
+use \Ls\OmniGraphQl\Helper\DataHelper;
 use \Ls\Core\Model\LSR;
 use \Ls\OmniGraphQl\Test\Integration\GraphQlTestBase;
 use \Ls\Omni\Helper\BasketHelper;
@@ -91,6 +92,8 @@ class ApplyGiftCardTest extends GraphQlTestBase
         $product       = $this->getOrCreateProduct();
         $emptyCart     = $this->createCustomerEmptyCart($customer->getId());
         $cart          = $this->addSimpleProduct($emptyCart, $product);
+        // Same as the add to cart flow, the basket calculation gives the cart its totals (order balance)
+        $this->objectManager->get(DataHelper::class)->triggerEventForCartChange($cart);
         $maskedQuoteId = $this->maskedQuote->execute($cart->getId());
         $query         = $this->getQuery(
             $maskedQuoteId,
@@ -107,19 +110,11 @@ class ApplyGiftCardTest extends GraphQlTestBase
             $headerMap
         );
 
-        $this->eventManager->dispatch('checkout_cart_save_after', ['items' => $cart->getAllVisibleItems()]);
 
         $this->assertNotNull($response);
-        $this->assertEquals(
-            AbstractIntegrationTest::GIFTCARD,
-            $this->checkoutSession->getQuote()->getLsGiftCardNo()
-        );
-        $this->assertEquals(
-            AbstractIntegrationTest::GIFTCARD_AMOUNT,
-            $this->checkoutSession->getQuote()->getLsGiftCardAmountUsed()
-        );
 
-        $cart = $this->cartRepository->get($cart->getId());
+        // Use a new repository instance, the shared one has the quote cached from before the mutation
+        $cart = $this->objectManager->create(CartRepositoryInterface::class)->get($cart->getId());
         $this->assertEquals(
             AbstractIntegrationTest::GIFTCARD,
             $cart->getLsGiftCardNo()

@@ -3,6 +3,11 @@ trigger:
     exclude:
       - '*'  # Disables CI builds on branch push
 
+variables:
+  # A gift card with an expiry date in LS Central (the balance check test shows it), the one in GIFT_CARD_NUMBER_1 has none
+  - name: GIFT_CARD_NUMBER_WITH_EXPIRY
+    value: '2'
+
 resources:
   containers:
     - container: db
@@ -14,7 +19,7 @@ resources:
         MYSQL_USER: mysql
         MYSQL_PASSWORD: mysql
         MYSQL_ROOT_PASSWORD: mysql
-      options: --health-cmd="mysqladmin ping -h localhost -u root --password=mysql || exit 1" --health-interval=10s --health-timeout=5s --health-retries=5
+      options: --health-cmd="mariadb-admin ping -h localhost -u root --password=mysql || exit 1" --health-interval=10s --health-timeout=5s --health-retries=5
 
     - container: opensearch
       image: $(OPEN_SEARCH_IMAGE)
@@ -23,15 +28,20 @@ resources:
         - "9600:9600"
       env:
         discovery.type: single-node
-        plugins.security.disabled: "true"
+        DISABLE_SECURITY_PLUGIN: "true"
+        DISABLE_INSTALL_DEMO_CONFIG: "true"
+        # CI runners are fairly full, OpenSearch would otherwise block index creation at its disk watermarks
+        cluster.routing.allocation.disk.threshold_enabled: "false"
         bootstrap.memory_lock: "false"
         OPENSEARCH_JAVA_OPTS: "-Xms256m -Xmx256m"
       options: --health-cmd="curl -f http://localhost:9200 || exit 1" --health-interval=15s --health-timeout=10s --health-retries=10
 
     - container: selenium
-      image: selenium/standalone-chrome-debug:latest
+      # Selenium 4 image (the old standalone-chrome-debug image is Selenium 3 and no longer maintained).
+      # noVNC live view is available on port 7900.
+      image: selenium/standalone-chrome:latest
       ports:
-        - "5900:5900"
+        - "7900:7900"
         - "4444:4444"
       options: --add-host=mag.localhost.com:host-gateway --shm-size=2g --health-cmd="curl -f http://localhost:4444/wd/hub/status || exit 1" --health-interval=10s --health-timeout=5s --health-retries=5
 
@@ -90,14 +100,17 @@ jobs:
           printf '.'
           sleep 1;
           done;
-          CONTAINER_ID=$(docker ps --filter "ancestor=selenium/standalone-chrome-debug" --format "{{.ID}}")
+          CONTAINER_ID=$(docker ps --filter "ancestor=selenium/standalone-chrome" --format "{{.ID}}")
           echo "##vso[task.setvariable variable=SELENIUM_CONTAINER_ID]$CONTAINER_ID"
           echo "Selenium Container ID: $CONTAINER_ID"
         displayName: 'Wait for Selenium to initialise'
 
       - script: |
           sudo apt-get update
-          sudo apt-get install -y apache2 libapache2-mod-php
+          sudo apt-get install -y apache2 libapache2-mod-php$(phpVersion)
+          # Apache must run the same PHP version as the CLI
+          sudo a2dismod php8.3 php8.4 php8.5 2>/dev/null || true
+          sudo a2enmod php$(phpVersion)
           sudo a2enmod rewrite
           sudo service apache2 start
           echo "Apache2 installed and started successfully."
@@ -182,6 +195,9 @@ jobs:
           php bin/magento config:set admin/security/use_form_key 0
           php bin/magento cache:flush
           vendor/bin/mftf build:project
+          # Chrome 158 tries https://mag.localhost.com first (HTTPS upgrades), nothing listens on 443 and the page stays blank
+          sed -i 's/--disable-features=OptimizationHints/--disable-features=OptimizationHints,HttpsUpgrades,HttpsFirstBalancedModeAutoEnable,HttpsFirstModeV2ForEngagedSites/' dev/tests/acceptance/tests/functional.suite.yml
+          grep -n "disable-features" dev/tests/acceptance/tests/functional.suite.yml
           echo "MAGENTO_BASE_URL=$(MAGENTO_BASE_URL)" > dev/tests/acceptance/.env
           echo "MAGENTO_BACKEND_NAME=$(MAGENTO_BACKEND_NAME)" >> dev/tests/acceptance/.env
           echo "MAGENTO_ADMIN_USERNAME=$(MAGENTO_ADMIN_USERNAME)" >> dev/tests/acceptance/.env
@@ -217,6 +233,7 @@ jobs:
           echo "CONFIGURABLE_VARIANT_PRODUCT_1_SKU=$(CONFIGURABLE_VARIANT_PRODUCT_1_SKU)" >> dev/tests/acceptance/.env
           echo "CONFIGURABLE_VARIANT_PRODUCT_2_SKU=$(CONFIGURABLE_VARIANT_PRODUCT_2_SKU)" >> dev/tests/acceptance/.env
           echo "GIFT_CARD_NUMBER_1=$(GIFT_CARD_NUMBER_1)" >> dev/tests/acceptance/.env
+          echo "GIFT_CARD_NUMBER_WITH_EXPIRY=$(GIFT_CARD_NUMBER_WITH_EXPIRY)" >> dev/tests/acceptance/.env
           echo "RESTRICTED_ORDER_STATUSES_DEFAULT=$(RESTRICTED_ORDER_STATUSES_DEFAULT)" >> dev/tests/acceptance/.env
           echo "RESTRICTED_ORDER_STATUSES_UPDATED=$(RESTRICTED_ORDER_STATUSES_UPDATED)" >> dev/tests/acceptance/.env
           echo "SERVICE_BASE_URL_DISABLED=$(SERVICE_BASE_URL_DISABLED)" >> dev/tests/acceptance/.env
@@ -234,58 +251,146 @@ jobs:
         displayName: 'Configure LS Retail & MFTF & Validations'
 
       - script: |
+          # The first Chrome session in a fresh Selenium container takes minutes to start. Start it here, patiently,
+          # load the site once and release the only browser slot, so the first MFTF test does not hit that start up.
+          cat > /tmp/browser_warmup.py <<'PY'
+          import json, time, urllib.request
+
+          SEL = "http://127.0.0.1:4444"
+          ARGS = ["--no-sandbox", "--window-size=1920,1080", "--disable-extensions", "--enable-automation", "--disable-gpu",
+                  "--enable-Passthrough", "--disable-dev-shm-usage", "--disable-component-update",
+                  "--disable-features=OptimizationHints,HttpsUpgrades,HttpsFirstBalancedModeAutoEnable,HttpsFirstModeV2ForEngagedSites",
+                  "--disable-background-networking", "--disable-domain-reliability", "--disable-breakpad", "--disable-web-security"]
+
+          def call(method, path, body=None, timeout=60):
+              req = urllib.request.Request(SEL + path, method=method, data=json.dumps(body).encode() if body is not None else None,
+                                           headers={"Content-Type": "application/json"})
+              with urllib.request.urlopen(req, timeout=timeout) as r:
+                  return json.loads(r.read() or b"{}")
+
+          def slot_free():
+              try:
+                  nodes = call("GET", "/status", timeout=10)["value"]["nodes"]
+                  return all(slot.get("session") is None for node in nodes for slot in node["slots"])
+              except Exception:
+                  return False
+
+          t = time.time()
+          sid = None
+          for attempt in range(1, 4):
+              try:
+                  sid = call("POST", "/session", {"capabilities": {"alwaysMatch": {"browserName": "chrome", "goog:chromeOptions": {"args": ARGS}}}}, timeout=400)["value"]["sessionId"]
+                  print(f"session {attempt} created after {time.time() - t:.0f}s")
+                  break
+              except Exception as e:
+                  print(f"session attempt {attempt} failed after {time.time() - t:.0f}s: {str(e)[:150]}")
+          if sid:
+              try:
+                  call("POST", f"/session/{sid}/timeouts", {"pageLoad": 120000})
+                  for url in ["http://mag.localhost.com/admin/admin", "http://mag.localhost.com/"]:
+                      t2 = time.time()
+                      try:
+                          call("POST", f"/session/{sid}/url", {"url": url}, timeout=150)
+                      except Exception as e:
+                          print("navigation error", str(e)[:150])
+                      title = call("GET", f"/session/{sid}/title")["value"]
+                      size = len(call("GET", f"/session/{sid}/source")["value"])
+                      print(f"{url} -> {time.time() - t2:.1f}s title={title!r} source={size}")
+              finally:
+                  try:
+                      call("DELETE", f"/session/{sid}")
+                  except Exception as e:
+                      print("delete failed", str(e)[:100])
+          for i in range(60):
+              if slot_free():
+                  print(f"browser slot free after {i}s")
+                  break
+              time.sleep(1)
+          else:
+              print("browser slot still busy")
+          PY
+          python3 /tmp/browser_warmup.py || true
+        displayName: 'Warm up browser'
+        continueOnError: true
+        timeoutInMinutes: 20
+
+      - script: |
           cd $(magentoDirectory)/dev/tests/acceptance
           php ../../../vendor/bin/mftf run:group lsCustomer --verbose || echo "##vso[task.setvariable variable=TEST_FAILURES]$((TEST_FAILURES+1))"
           cat $(magentoDirectory)/var/log/debug.log
           cat $(magentoDirectory)/var/log/omniclient.log
+          cat $(magentoDirectory)/var/log/payment.log 2>/dev/null || true
+          grep -E "ERROR|CRITICAL" $(magentoDirectory)/var/log/system.log 2>/dev/null | tail -n 100 || true
+          cat $(magentoDirectory)/var/log/exception.log 2>/dev/null || true
           find $(magentoDirectory)/var/log $(magentoDirectory)/dev/tests/acceptance/mftf.log -type f -exec sh -c '>"{}"' \;
         displayName: 'Running Functional tests for group lsCustomer'
         continueOnError: true
+        timeoutInMinutes: 45
 
       - script: |
           cd $(magentoDirectory)/dev/tests/acceptance
           php ../../../vendor/bin/mftf run:group lsPDP --verbose || echo "##vso[task.setvariable variable=TEST_FAILURES]$((TEST_FAILURES+1))"
           cat $(magentoDirectory)/var/log/debug.log
           cat $(magentoDirectory)/var/log/omniclient.log
+          cat $(magentoDirectory)/var/log/payment.log 2>/dev/null || true
+          grep -E "ERROR|CRITICAL" $(magentoDirectory)/var/log/system.log 2>/dev/null | tail -n 100 || true
+          cat $(magentoDirectory)/var/log/exception.log 2>/dev/null || true
           find $(magentoDirectory)/var/log $(magentoDirectory)/dev/tests/acceptance/mftf.log -type f -exec sh -c '>"{}"' \;
         displayName: 'Running Functional tests for group lsPDP'
         continueOnError: true
+        timeoutInMinutes: 45
 
       - script: |
           cd $(magentoDirectory)/dev/tests/acceptance
           php ../../../vendor/bin/mftf run:group lsCms --verbose || echo "##vso[task.setvariable variable=TEST_FAILURES]$((TEST_FAILURES+1))"
           cat $(magentoDirectory)/var/log/debug.log
           cat $(magentoDirectory)/var/log/omniclient.log
+          cat $(magentoDirectory)/var/log/payment.log 2>/dev/null || true
+          grep -E "ERROR|CRITICAL" $(magentoDirectory)/var/log/system.log 2>/dev/null | tail -n 100 || true
+          cat $(magentoDirectory)/var/log/exception.log 2>/dev/null || true
           find $(magentoDirectory)/var/log $(magentoDirectory)/dev/tests/acceptance/mftf.log -type f -exec sh -c '>"{}"' \;
         displayName: 'Running Functional tests for group lsCms'
         continueOnError: true
+        timeoutInMinutes: 45
 
       - script: |
           cd $(magentoDirectory)/dev/tests/acceptance
           php ../../../vendor/bin/mftf run:group lsReplication --verbose || echo "##vso[task.setvariable variable=TEST_FAILURES]$((TEST_FAILURES+1))"
           cat $(magentoDirectory)/var/log/debug.log
           cat $(magentoDirectory)/var/log/omniclient.log
+          cat $(magentoDirectory)/var/log/payment.log 2>/dev/null || true
+          grep -E "ERROR|CRITICAL" $(magentoDirectory)/var/log/system.log 2>/dev/null | tail -n 100 || true
+          cat $(magentoDirectory)/var/log/exception.log 2>/dev/null || true
           find $(magentoDirectory)/var/log $(magentoDirectory)/dev/tests/acceptance/mftf.log -type f -exec sh -c '>"{}"' \;
         displayName: 'Running Functional tests for group lsReplication'
         continueOnError: true
+        timeoutInMinutes: 45
 
       - script: |
           cd $(magentoDirectory)/dev/tests/acceptance
           php ../../../vendor/bin/mftf run:group lsConfig --verbose || echo "##vso[task.setvariable variable=TEST_FAILURES]$((TEST_FAILURES+1))"
           cat $(magentoDirectory)/var/log/debug.log
           cat $(magentoDirectory)/var/log/omniclient.log
+          cat $(magentoDirectory)/var/log/payment.log 2>/dev/null || true
+          grep -E "ERROR|CRITICAL" $(magentoDirectory)/var/log/system.log 2>/dev/null | tail -n 100 || true
+          cat $(magentoDirectory)/var/log/exception.log 2>/dev/null || true
           find $(magentoDirectory)/var/log $(magentoDirectory)/dev/tests/acceptance/mftf.log -type f -exec sh -c '>"{}"' \;
         displayName: 'Running Functional tests for group lsConfig'
         continueOnError: true
+        timeoutInMinutes: 45
 
       - script: |
           cd $(magentoDirectory)/dev/tests/acceptance
           php ../../../vendor/bin/mftf run:group lsShoppingCart --verbose || echo "##vso[task.setvariable variable=TEST_FAILURES]$((TEST_FAILURES+1))"
           cat $(magentoDirectory)/var/log/debug.log
           cat $(magentoDirectory)/var/log/omniclient.log
+          cat $(magentoDirectory)/var/log/payment.log 2>/dev/null || true
+          grep -E "ERROR|CRITICAL" $(magentoDirectory)/var/log/system.log 2>/dev/null | tail -n 100 || true
+          cat $(magentoDirectory)/var/log/exception.log 2>/dev/null || true
           find $(magentoDirectory)/var/log $(magentoDirectory)/dev/tests/acceptance/mftf.log -type f -exec sh -c '>"{}"' \;
         displayName: 'Running Functional tests for group lsShoppingCart'
         continueOnError: true
+        timeoutInMinutes: 45
 
       - script: |
           RANDOM_NUM=$(shuf -i 1000-9999 -n 1)
@@ -300,13 +405,43 @@ jobs:
           php ../../../vendor/bin/mftf run:group lsCheckout --verbose || echo "##vso[task.setvariable variable=TEST_FAILURES]$((TEST_FAILURES+1))"
           cat $(magentoDirectory)/var/log/debug.log
           cat $(magentoDirectory)/var/log/omniclient.log
+          cat $(magentoDirectory)/var/log/payment.log 2>/dev/null || true
+          grep -E "ERROR|CRITICAL" $(magentoDirectory)/var/log/system.log 2>/dev/null | tail -n 100 || true
+          cat $(magentoDirectory)/var/log/exception.log 2>/dev/null || true
           find $(magentoDirectory)/var/log $(magentoDirectory)/dev/tests/acceptance/mftf.log -type f -exec sh -c '>"{}"' \;
         displayName: 'Running Functional tests for group lsCheckout'
         continueOnError: true
+        timeoutInMinutes: 45
 
       - script: |
           docker logs $(SELENIUM_CONTAINER_ID)
         displayName: 'Printing selenium logs'
+        condition: always()
+
+      - script: |
+          sudo tail -n 200 /var/log/apache2/error.log || true
+          sudo tail -n 50 /var/log/apache2/access.log || true
+        displayName: 'Printing apache logs'
+        condition: always()
+
+      # Screenshots and page dumps MFTF saves when a step fails, plus the web server logs, to see what the browser saw
+      - script: |
+          OUT=$(magentoDirectory)/dev/tests/acceptance/tests/_output
+          mkdir -p "$OUT/server-logs"
+          sudo cp /var/log/apache2/access.log /var/log/apache2/error.log "$OUT/server-logs/" || true
+          docker logs $(SELENIUM_CONTAINER_ID) > "$OUT/server-logs/selenium.log" 2>&1 || true
+          sudo chmod -R a+r "$OUT" || true
+        displayName: 'Collecting MFTF output'
+        condition: always()
+
+      - task: PublishPipelineArtifact@1
+        inputs:
+          targetPath: '$(magentoDirectory)/dev/tests/acceptance/tests/_output'
+          artifact: 'mftf-output'
+          publishLocation: 'pipeline'
+        displayName: 'Publishing MFTF output'
+        condition: always()
+        continueOnError: true
 
       # Final step to check for failures
       - script: |

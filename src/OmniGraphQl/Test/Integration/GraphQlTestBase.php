@@ -85,7 +85,7 @@ abstract class GraphQlTestBase extends GraphQlAbstract
         $headers = [];
 
         // Add Authorization header if token is provided
-        if ($token !== null) {
+        if (!empty($token)) {
             $headers['Authorization'] = "Bearer $token";
         }
 
@@ -108,7 +108,7 @@ abstract class GraphQlTestBase extends GraphQlAbstract
         $headers = [];
 
         // Add Authorization header if token is provided
-        if ($token !== null) {
+        if (!empty($token)) {
             $headers['Authorization'] = "Bearer $token";
         }
 

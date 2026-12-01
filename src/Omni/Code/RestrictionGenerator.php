@@ -2,8 +2,8 @@
 
 namespace Ls\Omni\Code;
 
-use CaseHelper\CaseHelperFactory;
 use Exception;
+use \Ls\Core\Code\PascalCaseHelper;
 use \Ls\Omni\Service\Metadata;
 use \Ls\Omni\Service\Soap\Restriction;
 use MyCLabs\Enum\Enum;
@@ -36,7 +36,7 @@ class RestrictionGenerator extends AbstractOmniGenerator
     {
         parent::__construct($metadata);
         $this->restriction = $restriction;
-        $this->case_helper = CaseHelperFactory::make(CaseHelperFactory::INPUT_TYPE_PASCAL_CASE);
+        $this->case_helper = new PascalCaseHelper();
     }
 
     /**

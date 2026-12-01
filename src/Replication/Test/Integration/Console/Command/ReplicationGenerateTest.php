@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace Ls\Replication\Test\Integration\Console\Command;
 
-use CaseHelper\CaseHelperFactory;
 use \Ls\Core\Model\LSR;
 use \Ls\Omni\Client\Ecommerce\Operation\ReplEcommItems;
 use \Ls\Omni\Service\Service as OmniService;
@@ -140,10 +139,9 @@ class ReplicationGenerateTest extends TestCase
             }
         }
 
-        $caseHelper      = CaseHelperFactory::make(CaseHelperFactory::INPUT_TYPE_SNAKE_CASE);
         $expectedMethods = [];
         foreach (self::SYSTEM_PROPERTIES as $property) {
-            $pascalName        = ucfirst($caseHelper->toPascalCase($property));
+            $pascalName        = ucfirst(preg_replace_callback('/_[a-z0-9]/', fn ($m) => strtoupper(substr($m[0], 1)), $property));
             $expectedMethods[] = "set$pascalName";
             $expectedMethods[] = "get$pascalName";
         }

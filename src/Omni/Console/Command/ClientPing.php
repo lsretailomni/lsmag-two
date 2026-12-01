@@ -32,7 +32,7 @@ class ClientPing extends Command
      * @param OutputInterface $output
      * @return int
      */
-    public function execute(InputInterface $input, OutputInterface $output)
+    public function execute(InputInterface $input, OutputInterface $output) : int
     {
         $uc_type = ucfirst($this->type->getValue());
         $class   = "Ls\\Omni\\Client\\$uc_type\\Operation\\Ping";

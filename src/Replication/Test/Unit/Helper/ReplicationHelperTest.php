@@ -8,6 +8,7 @@ use Magento\Framework\TestFramework\Unit\Helper\ObjectManager;
 use Magento\Store\Model\ScopeInterface;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
+use Magento\Framework\TestFramework\Unit\Helper\MockCreationTrait;
 
 /**
  * Unit test coverage for ReplicationHelper::getUniqueFieldArray().
@@ -18,6 +19,8 @@ use PHPUnit\Framework\TestCase;
  */
 class ReplicationHelperTest extends TestCase
 {
+    use MockCreationTrait;
+
     private const REPL_PRICE_CONFIG_PATH = 'ls_mag/replication/repl_price';
     private const REPL_BARCODE_CONFIG_PATH = 'ls_mag/replication/repl_barcode';
     private const REPL_ITEM_VARIANT_REGISTRATION_CONFIG_PATH = 'ls_mag/replication/repl_item_variant_registration';
@@ -186,9 +189,10 @@ class ReplicationHelperTest extends TestCase
     public function testGetUomCodeGivenDescriptionAddsScopeIdFilterWhenScopeProvided(): void
     {
         $capturedFilters = [];
-        $searchCriteriaBuilder = $this->getMockBuilder(\stdClass::class)
-            ->addMethods(['setFilterGroups', 'addFilter', 'setPageSize', 'create'])
-            ->getMock();
+        $searchCriteriaBuilder = $this->createPartialMockWithReflection(
+            \stdClass::class,
+            ['setFilterGroups', 'addFilter', 'setPageSize', 'create']
+        );
         $searchCriteriaBuilder->method('setFilterGroups')->willReturnSelf();
         $searchCriteriaBuilder->method('addFilter')
             ->willReturnCallback(function ($field, $value, $condition) use (&$capturedFilters, $searchCriteriaBuilder) {
@@ -200,15 +204,13 @@ class ReplicationHelperTest extends TestCase
             $this->createMock(\Magento\Framework\Api\SearchCriteriaInterface::class)
         );
 
-        $uom = $this->getMockBuilder(\stdClass::class)->addMethods(['getNavId'])->getMock();
+        $uom = $this->createPartialMockWithReflection(\stdClass::class, ['getNavId']);
         $uom->method('getNavId')->willReturn('PCS');
-        $results = $this->getMockBuilder(\stdClass::class)
-            ->addMethods(['getTotalCount', 'getItems'])
-            ->getMock();
+        $results = $this->createPartialMockWithReflection(\stdClass::class, ['getTotalCount', 'getItems']);
         $results->method('getTotalCount')->willReturn(1);
         $results->method('getItems')->willReturn([$uom]);
 
-        $repository = $this->getMockBuilder(\stdClass::class)->addMethods(['getList'])->getMock();
+        $repository = $this->createPartialMockWithReflection(\stdClass::class, ['getList']);
         $repository->method('getList')->willReturn($results);
 
         $this->helper->searchCriteriaBuilder = $searchCriteriaBuilder;
@@ -230,9 +232,10 @@ class ReplicationHelperTest extends TestCase
     public function testGetUomCodeGivenDescriptionOmitsScopeIdFilterWhenNoScope(): void
     {
         $capturedFilters = [];
-        $searchCriteriaBuilder = $this->getMockBuilder(\stdClass::class)
-            ->addMethods(['setFilterGroups', 'addFilter', 'setPageSize', 'create'])
-            ->getMock();
+        $searchCriteriaBuilder = $this->createPartialMockWithReflection(
+            \stdClass::class,
+            ['setFilterGroups', 'addFilter', 'setPageSize', 'create']
+        );
         $searchCriteriaBuilder->method('setFilterGroups')->willReturnSelf();
         $searchCriteriaBuilder->method('addFilter')
             ->willReturnCallback(function ($field, $value, $condition) use (&$capturedFilters, $searchCriteriaBuilder) {
@@ -244,13 +247,11 @@ class ReplicationHelperTest extends TestCase
             $this->createMock(\Magento\Framework\Api\SearchCriteriaInterface::class)
         );
 
-        $results = $this->getMockBuilder(\stdClass::class)
-            ->addMethods(['getTotalCount', 'getItems'])
-            ->getMock();
+        $results = $this->createPartialMockWithReflection(\stdClass::class, ['getTotalCount', 'getItems']);
         $results->method('getTotalCount')->willReturn(0);
         $results->method('getItems')->willReturn([]);
 
-        $repository = $this->getMockBuilder(\stdClass::class)->addMethods(['getList'])->getMock();
+        $repository = $this->createPartialMockWithReflection(\stdClass::class, ['getList']);
         $repository->method('getList')->willReturn($results);
 
         $this->helper->searchCriteriaBuilder = $searchCriteriaBuilder;

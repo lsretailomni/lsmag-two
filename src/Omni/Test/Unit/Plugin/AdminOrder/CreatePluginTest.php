@@ -17,6 +17,7 @@ use Magento\Store\Model\StoreManagerInterface;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
+use Magento\Framework\TestFramework\Unit\Helper\MockCreationTrait;
 
 /**
  * Verifies CreatePlugin::afterSaveQuote() skips the OneList recalculation (and the resulting
@@ -25,6 +26,8 @@ use Psr\Log\LoggerInterface;
  */
 class CreatePluginTest extends TestCase
 {
+    use MockCreationTrait;
+
     /** @var BasketHelper|MockObject */
     private $basketHelper;
 
@@ -66,10 +69,10 @@ class CreatePluginTest extends TestCase
         $customer = $this->createMock(Customer::class);
         $customer->method('getId')->willReturn(5);
 
-        $this->quote = $this->getMockBuilder(Quote::class)
-            ->addMethods(['setLsPointsEarn'])
-            ->disableOriginalConstructor()
-            ->getMock();
+        $this->quote = $this->createPartialMockWithReflection(
+            Quote::class,
+            ['getId', 'getAllVisibleItems', 'getStoreId', 'getCustomer', 'getAllItems', 'getStore', 'setLsPointsEarn']
+        );
         $this->quote->method('getId')->willReturn(100);
         $this->quote->method('getAllVisibleItems')->willReturn([$this->createMock(\Magento\Quote\Model\Quote\Item::class)]);
         $this->quote->method('getStoreId')->willReturn(1);

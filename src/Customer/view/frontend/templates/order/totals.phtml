@@ -6,6 +6,10 @@ use \Ls\Customer\Block\Order\Totals;
  * @var Totals $block
  * @var Escaper $escaper
  */
+// Populate loyalty points / gift card redeemed amounts from the order payments up front, so the
+// "Redeemed" rows and the grand total are correct for every subtotal display configuration
+// (previously only the branches that called getSubtotal() filled them in).
+$block->getLoyaltyGiftCardInfo();
 ?>
 <?php if ($block->isDisplaySalesSubtotalBoth()): ?>
     <tr class="subtotal excl">

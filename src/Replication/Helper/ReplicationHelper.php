@@ -2525,11 +2525,15 @@ class ReplicationHelper extends AbstractHelper
                 );
 
                 if ($product->getTypeId() == Configurable::TYPE_CODE) {
-                    $children = $product->getTypeInstance()->getUsedProducts($product);
+                    // Resolve the children skus directly instead of loading the used products collection
+                    $childrenIds = [];
+                    foreach ($product->getTypeInstance()->getChildrenIds($product->getId()) as $ids) {
+                        $childrenIds = array_merge($childrenIds, array_values($ids));
+                    }
 
-                    foreach ($children as $child) {
+                    foreach ($this->productResourceModel->getProductsSku($childrenIds) as $child) {
                         $this->categoryLinkManagement->assignProductToCategories(
-                            $child->getSku(),
+                            $child['sku'],
                             $resultantCategoryIds
                         );
                     }

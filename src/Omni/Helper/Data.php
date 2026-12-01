@@ -127,8 +127,8 @@ class Data extends AbstractHelperOmni
                 $storeHoursObjStartDateTimeStamp = strtotime($storeHoursObj->getStartDate());
                 return $currentTimeStamp >= $storeHoursObjStartDateTimeStamp;
             } else {
-                $storeHoursObjEndDateTimeStamp = strtotime($storeHoursObj->getEndDate());
                 if (!$storeHoursObj->getStartDate() && $storeHoursObj->getEndDate()) {
+                    $storeHoursObjEndDateTimeStamp = strtotime($storeHoursObj->getEndDate());
                     return $currentTimeStamp <= $storeHoursObjEndDateTimeStamp;
                 }
             }

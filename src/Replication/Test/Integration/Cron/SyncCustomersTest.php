@@ -56,6 +56,7 @@ class SyncCustomersTest extends TestCase
             CustomerFixture::class,
             [
                 'random_email' => 1,
+                'lsr_password' => \Ls\Customer\Test\Integration\AbstractIntegrationTest::PASSWORD,
                 'lsr_username' => null,
                 'lsr_id'       => null,
                 'lsr_cardid'   => null
@@ -103,8 +104,14 @@ class SyncCustomersTest extends TestCase
         $this->executeUntilReady();
         $customer = $this->fixtures->get('customer');
         $updatedCustomer = $this->contactHelper->getCustomerByEmail($customer->getEmail());
-        $this->assertNull($updatedCustomer->getData('lsr_username'));
-        $this->assertNull($updatedCustomer->getData('lsr_id'));
+        $this->assertEquals(
+            \Ls\Customer\Test\Integration\AbstractIntegrationTest::USERNAME,
+            $updatedCustomer->getData('lsr_username')
+        );
+        $this->assertEquals(
+            \Ls\Customer\Test\Integration\AbstractIntegrationTest::LSR_ID,
+            $updatedCustomer->getData('lsr_id')
+        );
     }
 
     /**

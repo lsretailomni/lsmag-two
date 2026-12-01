@@ -3,8 +3,6 @@
 
 namespace Ls\Core\Code;
 
-use CaseHelper\CaseHelperFactory;
-use CaseHelper\CaseHelperInterface;
 use Exception;
 use Laminas\Code\Generator\ClassGenerator;
 use Laminas\Code\Generator\DocBlock\Tag;
@@ -21,7 +19,7 @@ abstract class AbstractGenerator implements GeneratorInterface
     protected $file;
     /** @var ClassGenerator */
     protected $class;
-    /** @var  CaseHelperInterface */
+    /** @var  PascalCaseHelper */
     protected $case_helper;
     /** @var string */
     private $disclaimer = <<<DISCLAIMER
@@ -40,7 +38,7 @@ DISCLAIMER;
         $this->file = new FileGenerator();
         $this->file->setDocBlock(DocBlockGenerator::fromArray(['shortdescription' => $this->disclaimer]));
         $this->class       = new ClassGenerator();
-        $this->case_helper = CaseHelperFactory::make(CaseHelperFactory::INPUT_TYPE_PASCAL_CASE);
+        $this->case_helper = new PascalCaseHelper();
         $this->file->setClass($this->class);
     }
 

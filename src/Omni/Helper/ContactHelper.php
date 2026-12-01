@@ -934,7 +934,7 @@ class ContactHelper extends AbstractHelper
                     $contact->getAccount()->getScheme()->getId()
                 );
                 $customer->setGroupId($customerGroupId);
-                $this->customerSession->setCustomerGroupId($customerGroupId);
+                $this->customerSession->setCustomerGroupId((int)$customerGroupId);
             }
         } else {
             $customer->setData('lsr_id', $contact['lsr_id']);
@@ -950,7 +950,7 @@ class ContactHelper extends AbstractHelper
             if (!empty($contact['group_id'])) {
                 $customerGroupId = $contact['group_id'];
                 $customer->setGroupId($customerGroupId);
-                $this->customerSession->setCustomerGroupId($customerGroupId);
+                $this->customerSession->setCustomerGroupId((int)$customerGroupId);
             }
         }
 
@@ -1416,6 +1416,7 @@ class ContactHelper extends AbstractHelper
             );
             if (!empty($contactEmail)) {
                 $contact  = $contactEmail;
+                $customer->setData('lsr_username', $contact->getUsername());
                 $password = $this->encryptorInterface->decrypt($customer->getData('lsr_password'));
                 if (!empty($password)) {
                     $customerPost['password'] = $password;

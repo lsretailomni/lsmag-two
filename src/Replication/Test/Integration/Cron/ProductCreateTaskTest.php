@@ -555,7 +555,10 @@ class ProductCreateTaskTest extends AbstractTaskTest
                 $children = $product->getTypeInstance()->getUsedProducts($product);
 
                 foreach ($children as $child) {
-                    $this->assertEqualsCanonicalizing($resultantCategoryIds, $child->getCategoryIds());
+                    $this->assertEqualsCanonicalizing(
+                        $resultantCategoryIds,
+                        $this->productRepository->get($child->getSku(), false, null, true)->getCategoryIds()
+                    );
                 }
             }
         }
