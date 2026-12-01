@@ -1,7 +1,7 @@
 # Changelog
 All notable changes to this project will be documented in this file.
 
-## [2.12.0] - 2026-11-26
+## [2.12.1] - 2026-12-01
 
 ### Added
 - Added support for tips in hospitality orders, allowing tips to be included as part of the order payment process. [79841](https://dev.azure.com/dev-lsretail/LS%20Ecommerce/_workitems/edit/79841)
