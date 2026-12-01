@@ -1,16 +1,16 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-         xsi:noNamespaceSchemaLocation="https://schema.phpunit.de/9.3/phpunit.xsd"
+         xsi:noNamespaceSchemaLocation="https://schema.phpunit.de/10.5/phpunit.xsd"
          colors="true"
          columns="max"
          beStrictAboutTestsThatDoNotTestAnything="false"
          bootstrap="./framework/bootstrap.php">
-    <coverage>
+    <source>
         <include>
             <directory>../../../vendor/lsretail/lsmag-two/src/Omni/Client</directory>
             <directory>../../../vendor/lsretail/lsmag-two/src/Replication/Model</directory>
         </include>
-    </coverage>
+    </source>
     <testsuites>
         <testsuite name="Ls_Retail_Unit_Tests">
             <directory>../../../vendor/lsretail/lsmag-two/src/Omni/Test/Unit</directory>

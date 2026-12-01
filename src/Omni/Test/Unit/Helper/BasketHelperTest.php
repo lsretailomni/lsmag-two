@@ -16,6 +16,7 @@ use Magento\Tax\Model\Config as TaxConfig;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
+use Magento\Framework\TestFramework\Unit\Helper\MockCreationTrait;
 
 /**
  * Unit test coverage for BasketHelper::buildOrderFromMagentoOrderItems() and the private
@@ -39,6 +40,8 @@ use ReflectionMethod;
  */
 class BasketHelperTest extends TestCase
 {
+    use MockCreationTrait;
+
     /**
      * @var BasketHelper|MockObject
      */
@@ -256,7 +259,6 @@ class BasketHelperTest extends TestCase
         $order = $this->makeOrder([$orderItem]);
 
         $method = new ReflectionMethod(BasketHelper::class, 'buildOrderLinesFromOrderItems');
-        $method->setAccessible(true);
         /** @var Entity\ArrayOfOrderLine $arrayOfOrderLine */
         $arrayOfOrderLine = $method->invoke($this->basketHelper, $order);
 
@@ -297,7 +299,6 @@ class BasketHelperTest extends TestCase
         $order = $this->makeOrder([$orderItemOne, $orderItemTwo]);
 
         $method = new ReflectionMethod(BasketHelper::class, 'buildOrderLinesFromOrderItems');
-        $method->setAccessible(true);
         /** @var Entity\ArrayOfOrderLine $arrayOfOrderLine */
         $arrayOfOrderLine = $method->invoke($this->basketHelper, $order);
 
@@ -319,7 +320,6 @@ class BasketHelperTest extends TestCase
         $order = $this->makeOrder([$this->makeOrderItem()]);
 
         $method = new ReflectionMethod(BasketHelper::class, 'buildOrderLinesFromOrderItems');
-        $method->setAccessible(true);
         /** @var Entity\ArrayOfOrderLine $arrayOfOrderLine */
         $arrayOfOrderLine = $method->invoke($this->basketHelper, $order);
 
@@ -357,11 +357,10 @@ class BasketHelperTest extends TestCase
         $product = $this->createMock(\Magento\Catalog\Model\Product::class);
         $product->method('getData')->willReturn('PCS');
 
-        $item = $this->getMockBuilder(QuoteItem::class)
-            ->disableOriginalConstructor()
-            ->onlyMethods(['getProductType', 'getProduct', 'getSku', 'getQty'])
-            ->addMethods(['getRowTotalInclTax'])
-            ->getMock();
+        $item = $this->createPartialMockWithReflection(
+            QuoteItem::class,
+            ['getProductType', 'getProduct', 'getSku', 'getQty', 'getRowTotalInclTax']
+        );
         $item->method('getProductType')->willReturn('simple');
         $item->method('getProduct')->willReturn($product);
         $item->method('getSku')->willReturn('ITEM001');
@@ -405,11 +404,10 @@ class BasketHelperTest extends TestCase
         $product = $this->createMock(\Magento\Catalog\Model\Product::class);
         $product->method('getData')->willReturn('PCS');
 
-        $item = $this->getMockBuilder(QuoteItem::class)
-            ->disableOriginalConstructor()
-            ->onlyMethods(['getProductType', 'getProduct', 'getSku', 'getQty'])
-            ->addMethods(['getRowTotalInclTax', 'getRowTotal'])
-            ->getMock();
+        $item = $this->createPartialMockWithReflection(
+            QuoteItem::class,
+            ['getProductType', 'getProduct', 'getSku', 'getQty', 'getRowTotalInclTax', 'getRowTotal']
+        );
         $item->method('getProductType')->willReturn('simple');
         $item->method('getProduct')->willReturn($product);
         $item->method('getSku')->willReturn('ITEM001');
@@ -501,11 +499,10 @@ class BasketHelperTest extends TestCase
         $product = $this->createMock(\Magento\Catalog\Model\Product::class);
         $product->method('getData')->willReturn('PCS');
 
-        $item = $this->getMockBuilder(QuoteItem::class)
-            ->disableOriginalConstructor()
-            ->onlyMethods(['getProductType', 'getProduct', 'getSku', 'getQty'])
-            ->addMethods(['getRowTotalInclTax'])
-            ->getMock();
+        $item = $this->createPartialMockWithReflection(
+            QuoteItem::class,
+            ['getProductType', 'getProduct', 'getSku', 'getQty', 'getRowTotalInclTax']
+        );
         $item->method('getProductType')->willReturn('simple');
         $item->method('getProduct')->willReturn($product);
         $item->method('getSku')->willReturn('ITEM001');
@@ -551,11 +548,10 @@ class BasketHelperTest extends TestCase
         $product = $this->createMock(\Magento\Catalog\Model\Product::class);
         $product->method('getData')->willReturn('PCS');
 
-        $item = $this->getMockBuilder(QuoteItem::class)
-            ->disableOriginalConstructor()
-            ->onlyMethods(['getProductType', 'getProduct', 'getSku', 'getQty'])
-            ->addMethods(['getRowTotalInclTax'])
-            ->getMock();
+        $item = $this->createPartialMockWithReflection(
+            QuoteItem::class,
+            ['getProductType', 'getProduct', 'getSku', 'getQty', 'getRowTotalInclTax']
+        );
         $item->method('getProductType')->willReturn('simple');
         $item->method('getProduct')->willReturn($product);
         $item->method('getSku')->willReturn('ITEM001');
@@ -595,11 +591,10 @@ class BasketHelperTest extends TestCase
         $product = $this->createMock(\Magento\Catalog\Model\Product::class);
         $product->method('getData')->willReturn('PCS');
 
-        $item = $this->getMockBuilder(QuoteItem::class)
-            ->disableOriginalConstructor()
-            ->onlyMethods(['getProductType', 'getProduct', 'getSku', 'getQty', 'getPrice'])
-            ->addMethods(['getPriceInclTax'])
-            ->getMock();
+        $item = $this->createPartialMockWithReflection(
+            QuoteItem::class,
+            ['getProductType', 'getProduct', 'getSku', 'getQty', 'getPrice', 'getPriceInclTax']
+        );
         $item->method('getProductType')->willReturn('simple');
         $item->method('getProduct')->willReturn($product);
         $item->method('getSku')->willReturn('ITEM001');

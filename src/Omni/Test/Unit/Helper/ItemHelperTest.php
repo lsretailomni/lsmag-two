@@ -10,6 +10,7 @@ use Magento\Quote\Model\Quote\Item;
 use Magento\Quote\Model\ResourceModel\Quote\Item as ItemResourceModel;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
+use Magento\Framework\TestFramework\Unit\Helper\MockCreationTrait;
 
 /**
  * Verifies setRelatedAmountsAgainstGivenQuoteItem() populates base_price for admin order-create
@@ -20,6 +21,8 @@ use PHPUnit\Framework\TestCase;
  */
 class ItemHelperTest extends TestCase
 {
+    use MockCreationTrait;
+
     /** @var ItemHelper|MockObject */
     private $itemHelper;
 
@@ -55,13 +58,10 @@ class ItemHelperTest extends TestCase
         $product = $this->createMock(\Magento\Catalog\Model\Product::class);
         $product->method('getPrice')->willReturn($amount);
 
-        $item = $this->getMockBuilder(Item::class)
-            ->disableOriginalConstructor()
-            ->onlyMethods(['getQty', 'getParentItem', 'getProduct', 'setCustomPrice'])
-            ->addMethods(['setOriginalCustomPrice', 'setTaxAmount', 'setBaseTaxAmount',
-                 'setPriceInclTax', 'setBasePriceInclTax', 'setLsDiscountAmount', 'setRowTotal',
-                 'setBaseRowTotal', 'setRowTotalInclTax', 'setBaseRowTotalInclTax', 'setBasePrice'])
-            ->getMock();
+        $item = $this->createPartialMockWithReflection(
+            Item::class,
+            ['getQty', 'getParentItem', 'getProduct', 'setCustomPrice', 'setOriginalCustomPrice', 'setTaxAmount', 'setBaseTaxAmount', 'setPriceInclTax', 'setBasePriceInclTax', 'setLsDiscountAmount', 'setRowTotal', 'setBaseRowTotal', 'setRowTotalInclTax', 'setBaseRowTotalInclTax', 'setBasePrice']
+        );
         $item->method('getQty')->willReturn($quantity);
         $item->method('getParentItem')->willReturn(null);
         $item->method('getProduct')->willReturn($product);
@@ -166,7 +166,6 @@ class ItemHelperTest extends TestCase
         $itemResourceModel = $this->createMock(ItemResourceModel::class);
         $itemResourceModel->method('save')->willReturnSelf();
         $reflection = new \ReflectionProperty(ItemHelper::class, 'itemResourceModel');
-        $reflection->setAccessible(true);
         $reflection->setValue($itemHelper, $itemResourceModel);
 
         $line = $this->createMock(OrderLine::class);
@@ -175,10 +174,7 @@ class ItemHelperTest extends TestCase
         $line->method('getAmount')->willReturn(20.0);     // tax-inclusive; getAmount()/getQuantity() = 10.0
         $line->method('getNetPrice')->willReturn(9.0);    // tax-exclusive unit price (correct post-fix value)
 
-        $product = $this->getMockBuilder(\Magento\Catalog\Model\Product::class)
-            ->disableOriginalConstructor()
-            ->addMethods(['setIsSuperMode'])
-            ->getMock();
+        $product = $this->createPartialMockWithReflection(\Magento\Catalog\Model\Product::class, ['setIsSuperMode']);
         $product->method('setIsSuperMode')->willReturnSelf();
 
         $quoteItem = $this->getMockBuilder(Item::class)
@@ -206,19 +202,15 @@ class ItemHelperTest extends TestCase
 
     public function testSetBaseCurrencyFieldsFromItemPricePopulatesFieldsAndSaves()
     {
-        $product = $this->getMockBuilder(\Magento\Catalog\Model\Product::class)
-            ->disableOriginalConstructor()
-            ->addMethods(['setIsSuperMode'])
-            ->getMock();
+        $product = $this->createPartialMockWithReflection(\Magento\Catalog\Model\Product::class, ['setIsSuperMode']);
         $product->expects($this->once())->method('setIsSuperMode')->with(true);
 
         // getPrice() (catalog, 24) deliberately differs from getCalculationPrice() (custom
         // price, 20) to verify the fix uses the applied custom price, not the raw catalog price.
-        $item = $this->getMockBuilder(Item::class)
-            ->disableOriginalConstructor()
-            ->onlyMethods(['getPrice', 'getCalculationPrice', 'getProduct'])
-            ->addMethods(['getRowTotal', 'setBasePrice', 'setPriceInclTax', 'setBasePriceInclTax', 'setRowTotalInclTax'])
-            ->getMock();
+        $item = $this->createPartialMockWithReflection(
+            Item::class,
+            ['getPrice', 'getCalculationPrice', 'getProduct', 'getRowTotal', 'setBasePrice', 'setPriceInclTax', 'setBasePriceInclTax', 'setRowTotalInclTax']
+        );
         $item->method('getPrice')->willReturn(24.0);
         $item->method('getCalculationPrice')->willReturn(20.0);
         $item->method('getRowTotal')->willReturn(20.0);
@@ -238,7 +230,6 @@ class ItemHelperTest extends TestCase
         $itemResourceModel->expects($this->once())->method('save')->with($item);
 
         $reflection = new \ReflectionProperty(ItemHelper::class, 'itemResourceModel');
-        $reflection->setAccessible(true);
         $reflection->setValue($this->itemHelper, $itemResourceModel);
 
         $this->itemHelper->setBaseCurrencyFieldsFromItemPrice($quote);

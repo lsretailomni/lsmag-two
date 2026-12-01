@@ -15,7 +15,7 @@ resources:
         MYSQL_USER: mysql
         MYSQL_PASSWORD: mysql
         MYSQL_ROOT_PASSWORD: mysql
-      options: --health-cmd="mysqladmin ping -h localhost -u root --password=mysql || exit 1" --health-interval=10s --health-timeout=5s --health-retries=5
+      options: --health-cmd="mariadb-admin ping -h localhost -u root --password=mysql || exit 1" --health-interval=10s --health-timeout=5s --health-retries=5
 
     - container: opensearch
       image: $(OPEN_SEARCH_IMAGE)
@@ -24,7 +24,10 @@ resources:
         - "9600:9600"
       env:
         discovery.type: single-node
-        plugins.security.disabled: "true"
+        DISABLE_SECURITY_PLUGIN: "true"
+        DISABLE_INSTALL_DEMO_CONFIG: "true"
+        # CI runners are fairly full, OpenSearch would otherwise block index creation at its disk watermarks
+        cluster.routing.allocation.disk.threshold_enabled: "false"
         bootstrap.memory_lock: "false"
         OPENSEARCH_JAVA_OPTS: "-Xms256m -Xmx256m"
       options: --health-cmd="curl -f http://localhost:9200 || exit 1" --health-interval=15s --health-timeout=10s --health-retries=10
@@ -83,7 +86,10 @@ jobs:
 
       - script: |
           sudo apt-get update
-          sudo apt-get install -y apache2 libapache2-mod-php
+          sudo apt-get install -y apache2 libapache2-mod-php$(phpVersion)
+          # Apache must run the same PHP version as the CLI
+          sudo a2dismod php8.3 php8.4 php8.5 2>/dev/null || true
+          sudo a2enmod php$(phpVersion)
           sudo a2enmod rewrite
           sudo service apache2 start
           echo "Apache2 installed and started successfully."

@@ -546,9 +546,11 @@ class SyncPrice extends ProductCreateTask
      * Load the store's configured price group codes from repl_store (AC9).
      * Result is cached per store — $this->storePriceGroups is reset in execute() per store.
      *
-     * ObjectManager is used to resolve the ReplStore collection factory because
+     * ObjectManager is used to create the ReplStore collection because
      * SyncPrice inherits ProductCreateTask's large constructor; adding a constructor
-     * here would require re-declaring every parent argument.
+     * here would require re-declaring every parent argument. The collection is created
+     * directly (not through its generated factory), so the compiler does not need the
+     * factory to be requested in a constructor.
      *
      * @return array
      */
@@ -561,8 +563,7 @@ class SyncPrice extends ProductCreateTask
         $websiteId  = $this->store->getWebsiteId();
         /** @var \Ls\Replication\Model\ResourceModel\ReplStore\Collection $storeCollection */
         $storeCollection = \Magento\Framework\App\ObjectManager::getInstance()
-            ->get(\Ls\Replication\Model\ResourceModel\ReplStore\CollectionFactory::class)
-            ->create();
+            ->create(\Ls\Replication\Model\ResourceModel\ReplStore\Collection::class);
         $storeCollection->addFieldToFilter('scope_id', $websiteId)
             ->addFieldToFilter('nav_id', $webStoreId);
         $this->storePriceGroups = [];

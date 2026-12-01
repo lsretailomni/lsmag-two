@@ -148,7 +148,8 @@ class AddToCartMethodsTest extends OmniClientSetupTest
         $discountExists = false;
 
         foreach ($oneList->getOrderDiscountLines() as $oneListItemDiscount) {
-            if ($oneListItemDiscount->getOfferNumber() ==
+            // The coupon is returned in the coupon code, the offer number is empty for coupon discounts
+            if ($oneListItemDiscount->getCouponCode() ==
                 $this->getEnvironmentVariableValueGivenName('COUPON_CODE')) {
                 $discountExists = true;
                 break;

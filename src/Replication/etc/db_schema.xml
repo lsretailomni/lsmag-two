@@ -1,5 +1,75 @@
 <?xml version="1.0"?>
 <schema xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:Setup/Declaration/Schema/etc/schema.xsd">
+  <table name="ls_replication_repl_customer" resource="default" engine="innodb" comment="ReplEcommCustomer">
+    <column xsi:type="int" name="repl_customer_id" padding="10" unsigned="false" nullable="false" identity="true" comment="repl_customer_id"/>
+    <column xsi:type="varchar" name="AccountNumber" length="200" nullable="true" comment="AccountNumber"/>
+    <column xsi:type="text" name="BirthDay" nullable="true" comment="BirthDay"/>
+    <column xsi:type="int" name="Blocked" padding="11" nullable="true" comment="Blocked"/>
+    <column xsi:type="text" name="CellularPhone" nullable="true" comment="CellularPhone"/>
+    <column xsi:type="text" name="City" nullable="true" comment="City"/>
+    <column xsi:type="text" name="ClubCode" nullable="true" comment="ClubCode"/>
+    <column xsi:type="text" name="Country" nullable="true" comment="Country"/>
+    <column xsi:type="text" name="County" nullable="true" comment="County"/>
+    <column xsi:type="text" name="Currency" nullable="true" comment="Currency"/>
+    <column xsi:type="text" name="CustomerId" nullable="true" comment="CustomerId"/>
+    <column xsi:type="text" name="DiscountGroup" nullable="true" comment="DiscountGroup"/>
+    <column xsi:type="text" name="Email" nullable="true" comment="Email"/>
+    <column xsi:type="text" name="FirstName" nullable="true" comment="FirstName"/>
+    <column xsi:type="text" name="GuestType" nullable="true" comment="GuestType"/>
+    <column xsi:type="text" name="nav_id" nullable="true" comment="nav_id"/>
+    <column xsi:type="int" name="IncludeTax" padding="11" nullable="true" comment="IncludeTax"/>
+    <column xsi:type="boolean" name="IsDeleted" default="0" nullable="true" comment="IsDeleted"/>
+    <column xsi:type="text" name="LastName" nullable="true" comment="LastName"/>
+    <column xsi:type="text" name="MiddleName" nullable="true" comment="MiddleName"/>
+    <column xsi:type="text" name="Name" nullable="true" comment="Name"/>
+    <column xsi:type="text" name="NamePrefix" nullable="true" comment="NamePrefix"/>
+    <column xsi:type="text" name="NameSuffix" nullable="true" comment="NameSuffix"/>
+    <column xsi:type="text" name="PaymentTerms" nullable="true" comment="PaymentTerms"/>
+    <column xsi:type="text" name="PhoneLocal" nullable="true" comment="PhoneLocal"/>
+    <column xsi:type="text" name="PriceGroup" nullable="true" comment="PriceGroup"/>
+    <column xsi:type="text" name="ReceiptEmail" nullable="true" comment="ReceiptEmail"/>
+    <column xsi:type="int" name="ReceiptOption" padding="11" nullable="true" comment="ReceiptOption"/>
+    <column xsi:type="text" name="SchemeCode" nullable="true" comment="SchemeCode"/>
+    <column xsi:type="text" name="SendReceiptByEMail" nullable="true" comment="SendReceiptByEMail"/>
+    <column xsi:type="text" name="ShippingLocation" nullable="true" comment="ShippingLocation"/>
+    <column xsi:type="text" name="State" nullable="true" comment="State"/>
+    <column xsi:type="text" name="Street" nullable="true" comment="Street"/>
+    <column xsi:type="text" name="TaxGroup" nullable="true" comment="TaxGroup"/>
+    <column xsi:type="text" name="URL" nullable="true" comment="URL"/>
+    <column xsi:type="text" name="UserName" nullable="true" comment="UserName"/>
+    <column xsi:type="text" name="ZipCode" nullable="true" comment="ZipCode"/>
+    <column xsi:type="text" name="scope" nullable="true" comment="scope"/>
+    <column xsi:type="int" name="scope_id" padding="11" nullable="true" comment="scope_id"/>
+    <column xsi:type="boolean" name="processed" default="0" nullable="true" comment="Flag to check if data is already copied into Magento. 0 means needs to be copied into Magento tables &amp; 1 means already copied"/>
+    <column xsi:type="boolean" name="is_updated" default="0" nullable="true" comment="Flag to check if data is already updated from Omni into Magento. 0 means already updated &amp; 1 means needs to be updated into Magento tables"/>
+    <column xsi:type="boolean" name="is_failed" default="0" nullable="true" comment="Flag to check if data is already added from Flat into Magento successfully or not. 0 means already added successfully &amp; 1 means failed to add successfully into Magento tables"/>
+    <column xsi:type="varchar" name="identity_value" length="200" nullable="true" comment="Hash value of all unique columns"/>
+    <column xsi:type="text" name="checksum" nullable="true" comment="Checksum"/>
+    <column xsi:type="timestamp" name="processed_at" nullable="true" comment="Processed At"/>
+    <column xsi:type="timestamp" name="created_at" default="CURRENT_TIMESTAMP" on_update="false" nullable="true" comment="Created At"/>
+    <column xsi:type="timestamp" name="updated_at" default="CURRENT_TIMESTAMP" on_update="true" nullable="true" comment="Updated At"/>
+    <constraint xsi:type="primary" referenceId="PRIMARY">
+      <column name="repl_customer_id"/>
+    </constraint>
+    <index indexType="btree" referenceId="LS_REPLICATION_REPL_CUSTOMER_ACCOUNTNUMBER">
+      <column name="AccountNumber"/>
+    </index>
+    <index indexType="btree" referenceId="LS_REPLICATION_REPL_CUSTOMER_SCOPE_ID">
+      <column name="scope_id"/>
+    </index>
+    <index indexType="btree" referenceId="LS_REPLICATION_REPL_CUSTOMER_PROCESSED">
+      <column name="processed"/>
+    </index>
+    <index indexType="btree" referenceId="LS_REPLICATION_REPL_CUSTOMER_IS_UPDATED">
+      <column name="is_updated"/>
+    </index>
+    <index indexType="btree" referenceId="LS_REPLICATION_REPL_CUSTOMER_ISDELETED">
+      <column name="IsDeleted"/>
+    </index>
+    <constraint xsi:type="unique" referenceId="LS_REPLICATION_REPL_CUSTOMER_IDENTITY_VALUE">
+      <column name="identity_value"/>
+    </constraint>
+  </table>
   <table name="ls_replication_repl_country_code" resource="default" engine="innodb" comment="ReplEcommCountryCode">
     <column xsi:type="int" name="repl_country_code_id" padding="10" unsigned="false" nullable="false" identity="true" comment="repl_country_code_id"/>
     <column xsi:type="text" name="Code" nullable="true" comment="Code"/>
@@ -670,7 +740,7 @@
     <column xsi:type="int" name="repl_price_id" padding="10" unsigned="false" nullable="false" identity="true" comment="repl_price_id"/>
     <column xsi:type="text" name="CurrencyCode" nullable="true" comment="CurrencyCode"/>
     <column xsi:type="text" name="CustomerDiscountGroup" nullable="true" comment="CustomerDiscountGroup"/>
-    <column xsi:type="varchar" name="EndingDate" length="200" nullable="true" comment="EndingDate"/>
+    <column xsi:type="text" name="EndingDate" nullable="true" comment="EndingDate"/>
     <column xsi:type="boolean" name="IsDeleted" default="0" nullable="true" comment="IsDeleted"/>
     <column xsi:type="varchar" name="ItemId" length="200" nullable="true" comment="ItemId"/>
     <column xsi:type="int" name="LineNumber" padding="11" nullable="true" comment="LineNumber"/>
@@ -678,12 +748,12 @@
     <column xsi:type="decimal" name="MinimumQuantity" scale="4" precision="20" nullable="true" comment="MinimumQuantity"/>
     <column xsi:type="text" name="ModifyDate" nullable="true" comment="ModifyDate"/>
     <column xsi:type="boolean" name="PriceInclVat" default="0" nullable="true" comment="PriceInclVat"/>
-    <column xsi:type="text" name="PriceListCode" nullable="true" comment="PriceListCode"/>
+    <column xsi:type="varchar" name="PriceListCode" length="200" nullable="true" comment="PriceListCode"/>
     <column xsi:type="int" name="Priority" padding="11" nullable="true" comment="Priority"/>
     <column xsi:type="decimal" name="QtyPerUnitOfMeasure" scale="4" precision="20" nullable="true" comment="QtyPerUnitOfMeasure"/>
     <column xsi:type="text" name="SaleCode" nullable="true" comment="SaleCode"/>
     <column xsi:type="text" name="SaleType" nullable="true" comment="SaleType"/>
-    <column xsi:type="varchar" name="StartingDate" length="200" nullable="true" comment="StartingDate"/>
+    <column xsi:type="text" name="StartingDate" nullable="true" comment="StartingDate"/>
     <column xsi:type="text" name="Status" nullable="true" comment="Status"/>
     <column xsi:type="varchar" name="StoreId" length="200" nullable="true" comment="StoreId"/>
     <column xsi:type="varchar" name="UnitOfMeasure" length="200" nullable="true" comment="UnitOfMeasure"/>
@@ -716,14 +786,11 @@
     <index indexType="btree" referenceId="LS_REPLICATION_REPL_PRICE_QTYPERUNITOFMEASURE">
       <column name="QtyPerUnitOfMeasure"/>
     </index>
+    <index indexType="btree" referenceId="LS_REPLICATION_REPL_PRICE_PRICELISTCODE">
+      <column name="PriceListCode"/>
+    </index>
     <index indexType="btree" referenceId="LS_REPLICATION_REPL_PRICE_UNITOFMEASURE">
       <column name="UnitOfMeasure"/>
-    </index>
-    <index indexType="btree" referenceId="LS_REPLICATION_REPL_PRICE_STARTINGDATE">
-      <column name="StartingDate"/>
-    </index>
-    <index indexType="btree" referenceId="LS_REPLICATION_REPL_PRICE_ENDINGDATE">
-      <column name="EndingDate"/>
     </index>
     <index indexType="btree" referenceId="LS_REPLICATION_REPL_PRICE_SCOPE_ID">
       <column name="scope_id"/>
@@ -1898,76 +1965,6 @@
       <column name="IsDeleted"/>
     </index>
     <constraint xsi:type="unique" referenceId="LS_REPLICATION_REPL_SHIPPING_AGENT_IDENTITY_VALUE">
-      <column name="identity_value"/>
-    </constraint>
-  </table>
-  <table name="ls_replication_repl_customer" resource="default" engine="innodb" comment="ReplEcommMember">
-    <column xsi:type="int" name="repl_customer_id" padding="10" unsigned="false" nullable="false" identity="true" comment="repl_customer_id"/>
-    <column xsi:type="varchar" name="AccountNumber" length="200" nullable="true" comment="AccountNumber"/>
-    <column xsi:type="text" name="BirthDay" nullable="true" comment="BirthDay"/>
-    <column xsi:type="int" name="Blocked" padding="11" nullable="true" comment="Blocked"/>
-    <column xsi:type="text" name="CellularPhone" nullable="true" comment="CellularPhone"/>
-    <column xsi:type="text" name="City" nullable="true" comment="City"/>
-    <column xsi:type="text" name="ClubCode" nullable="true" comment="ClubCode"/>
-    <column xsi:type="text" name="Country" nullable="true" comment="Country"/>
-    <column xsi:type="text" name="County" nullable="true" comment="County"/>
-    <column xsi:type="text" name="Currency" nullable="true" comment="Currency"/>
-    <column xsi:type="text" name="CustomerId" nullable="true" comment="CustomerId"/>
-    <column xsi:type="text" name="DiscountGroup" nullable="true" comment="DiscountGroup"/>
-    <column xsi:type="text" name="Email" nullable="true" comment="Email"/>
-    <column xsi:type="text" name="FirstName" nullable="true" comment="FirstName"/>
-    <column xsi:type="text" name="GuestType" nullable="true" comment="GuestType"/>
-    <column xsi:type="text" name="nav_id" nullable="true" comment="nav_id"/>
-    <column xsi:type="int" name="IncludeTax" padding="11" nullable="true" comment="IncludeTax"/>
-    <column xsi:type="boolean" name="IsDeleted" default="0" nullable="true" comment="IsDeleted"/>
-    <column xsi:type="text" name="LastName" nullable="true" comment="LastName"/>
-    <column xsi:type="text" name="MiddleName" nullable="true" comment="MiddleName"/>
-    <column xsi:type="text" name="Name" nullable="true" comment="Name"/>
-    <column xsi:type="text" name="NamePrefix" nullable="true" comment="NamePrefix"/>
-    <column xsi:type="text" name="NameSuffix" nullable="true" comment="NameSuffix"/>
-    <column xsi:type="text" name="PaymentTerms" nullable="true" comment="PaymentTerms"/>
-    <column xsi:type="text" name="PhoneLocal" nullable="true" comment="PhoneLocal"/>
-    <column xsi:type="text" name="PriceGroup" nullable="true" comment="PriceGroup"/>
-    <column xsi:type="text" name="ReceiptEmail" nullable="true" comment="ReceiptEmail"/>
-    <column xsi:type="int" name="ReceiptOption" padding="11" nullable="true" comment="ReceiptOption"/>
-    <column xsi:type="text" name="SchemeCode" nullable="true" comment="SchemeCode"/>
-    <column xsi:type="text" name="SendReceiptByEMail" nullable="true" comment="SendReceiptByEMail"/>
-    <column xsi:type="text" name="ShippingLocation" nullable="true" comment="ShippingLocation"/>
-    <column xsi:type="text" name="State" nullable="true" comment="State"/>
-    <column xsi:type="text" name="Street" nullable="true" comment="Street"/>
-    <column xsi:type="text" name="TaxGroup" nullable="true" comment="TaxGroup"/>
-    <column xsi:type="text" name="URL" nullable="true" comment="URL"/>
-    <column xsi:type="text" name="UserName" nullable="true" comment="UserName"/>
-    <column xsi:type="text" name="ZipCode" nullable="true" comment="ZipCode"/>
-    <column xsi:type="text" name="scope" nullable="true" comment="scope"/>
-    <column xsi:type="int" name="scope_id" padding="11" nullable="true" comment="scope_id"/>
-    <column xsi:type="boolean" name="processed" default="0" nullable="true" comment="Flag to check if data is already copied into Magento. 0 means needs to be copied into Magento tables &amp; 1 means already copied"/>
-    <column xsi:type="boolean" name="is_updated" default="0" nullable="true" comment="Flag to check if data is already updated from Omni into Magento. 0 means already updated &amp; 1 means needs to be updated into Magento tables"/>
-    <column xsi:type="boolean" name="is_failed" default="0" nullable="true" comment="Flag to check if data is already added from Flat into Magento successfully or not. 0 means already added successfully &amp; 1 means failed to add successfully into Magento tables"/>
-    <column xsi:type="varchar" name="identity_value" length="200" nullable="true" comment="Hash value of all unique columns"/>
-    <column xsi:type="text" name="checksum" nullable="true" comment="Checksum"/>
-    <column xsi:type="timestamp" name="processed_at" nullable="true" comment="Processed At"/>
-    <column xsi:type="timestamp" name="created_at" default="CURRENT_TIMESTAMP" on_update="false" nullable="true" comment="Created At"/>
-    <column xsi:type="timestamp" name="updated_at" default="CURRENT_TIMESTAMP" on_update="true" nullable="true" comment="Updated At"/>
-    <constraint xsi:type="primary" referenceId="PRIMARY">
-      <column name="repl_customer_id"/>
-    </constraint>
-    <index indexType="btree" referenceId="LS_REPLICATION_REPL_CUSTOMER_ACCOUNTNUMBER">
-      <column name="AccountNumber"/>
-    </index>
-    <index indexType="btree" referenceId="LS_REPLICATION_REPL_CUSTOMER_SCOPE_ID">
-      <column name="scope_id"/>
-    </index>
-    <index indexType="btree" referenceId="LS_REPLICATION_REPL_CUSTOMER_PROCESSED">
-      <column name="processed"/>
-    </index>
-    <index indexType="btree" referenceId="LS_REPLICATION_REPL_CUSTOMER_IS_UPDATED">
-      <column name="is_updated"/>
-    </index>
-    <index indexType="btree" referenceId="LS_REPLICATION_REPL_CUSTOMER_ISDELETED">
-      <column name="IsDeleted"/>
-    </index>
-    <constraint xsi:type="unique" referenceId="LS_REPLICATION_REPL_CUSTOMER_IDENTITY_VALUE">
       <column name="identity_value"/>
     </constraint>
   </table>

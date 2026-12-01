@@ -24,9 +24,7 @@
             </actionGroup>
         </before>
         <after>
-            <actionGroup ref="DeleteCustomerByEmailActionGroup" stepKey="deleteNewUser">
-                <argument name="email" value="{{Simple_US_Customer.email}}"/>
-            </actionGroup>
+            <!-- The parent test (StorefrontCreateCustomerTest) already deletes all customers via API in its after hook -->
             <actionGroup ref="AdminLogoutActionGroup" stepKey="logout"/>
         </after>
         <actionGroup ref="AssertMessageCustomerCreateAccountActionGroup" stepKey="seeSuccessMessage">

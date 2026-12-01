@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace Ls\Replication\Test\Fixture;
 
+use \Ls\Core\Model\LSR;
 use Magento\Framework\DataObject;
 use Magento\Framework\Exception\AlreadyExistsException;
 use Magento\Framework\Exception\LocalizedException;
@@ -16,6 +17,8 @@ use ReflectionException;
 class FlatDataReplication implements DataFixtureInterface
 {
     private const DEFAULT_DATA = [];
+
+    private const MAX_BATCHES = 20;
 
     /** @var StoreManagerInterface */
     public $storeManager;
@@ -50,7 +53,24 @@ class FlatDataReplication implements DataFixtureInterface
             }
 
             $job = Bootstrap::getObjectManager()->create($data['job_url']);
-            $job->executeManually($storeData);
+
+            $lsr = Bootstrap::getObjectManager()->get(LSR::class);
+
+            // Keep replicating until the job reports completion, a single batch (or a transient failure) may not
+            // be enough
+            for ($i = 0; $i < self::MAX_BATCHES; $i++) {
+                $job->executeManually($storeData);
+
+                if ($lsr->getConfigValueFromDb(
+                    $job->getConfigPathStatus(),
+                    $data['scope'] == ScopeInterface::SCOPE_WEBSITE
+                        ? ScopeInterface::SCOPE_WEBSITES
+                        : ScopeInterface::SCOPE_STORES,
+                    $storeData->getId()
+                )) {
+                    break;
+                }
+            }
         }
 
         return new DataObject();

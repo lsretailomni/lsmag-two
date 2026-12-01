@@ -1144,6 +1144,18 @@ class ProductCreateTask
                 $this->replImageLinkRepositoryInterface->save($image);
                 continue;
             }
+            if (empty($image->getImageId())) {
+                $image->setData('is_failed', 1);
+                $image->setData('processed_at', $this->replicationHelper->getDateTime());
+                $image->setData('processed', 1);
+                $image->setData('is_updated', 0);
+                // @codingStandardsIgnoreLine
+                $this->replImageLinkRepositoryInterface->save($image);
+                $this->logger->debug(
+                    'Skipping image link with empty ImageId, repl_image_link_id: ' . $image->getId()
+                );
+                continue;
+            }
             $types           = [];
             $imageSize       = [
                 'height' => $this->lsr->getStoreConfig(

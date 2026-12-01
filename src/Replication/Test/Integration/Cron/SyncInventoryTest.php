@@ -149,6 +149,16 @@ class SyncInventoryTest extends AbstractTaskTest
             $this->storeManager->getWebsite()->getId(),
             $variantId
         );
+        if (empty($itemStock)) {
+            // Commerce Service has no inventory for this item, create it
+            $this->addDummyInventoryData($itemId, $variantId);
+            $itemStock = $this->replicationHelper->getInventoryStatus(
+                $itemId,
+                AbstractIntegrationTest::CS_STORE,
+                $this->storeManager->getWebsite()->getId(),
+                $variantId
+            );
+        }
         $itemStock->addData(
             [
                 'is_updated' => 1,

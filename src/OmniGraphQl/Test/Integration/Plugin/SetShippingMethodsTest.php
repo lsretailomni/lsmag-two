@@ -151,6 +151,7 @@ class SetShippingMethodsTest extends GraphQlTestBase
             ->setPostcode("36104")
             ->setRegionId(1)
             ->setStreet(['Green str, 67'])
+            ->setTelephone('512-345-6789')
             ->setCollectShippingRates(true);
 
         $cart->save();

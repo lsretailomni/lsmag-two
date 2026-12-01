@@ -2,8 +2,7 @@
 
 namespace Ls\Omni\Service\Soap;
 
-use CaseHelper\CaseHelperFactory;
-use CaseHelper\CaseHelperInterface;
+use \Ls\Core\Code\PascalCaseHelper;
 
 /**
  * Class Operation
@@ -11,7 +10,7 @@ use CaseHelper\CaseHelperInterface;
  */
 class Operation
 {
-    /** @var CaseHelperInterface */
+    /** @var PascalCaseHelper */
     public $case_helper = null;
     /** @var string */
     public $name;
@@ -31,7 +30,7 @@ class Operation
         $this->name        = $name;
         $this->request     = $request;
         $this->response    = $response;
-        $this->case_helper = CaseHelperFactory::make(CaseHelperFactory::INPUT_TYPE_PASCAL_CASE);
+        $this->case_helper = new PascalCaseHelper();
     }
 
     /**

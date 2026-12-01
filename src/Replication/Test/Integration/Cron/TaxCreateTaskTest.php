@@ -129,7 +129,7 @@ class TaxCreateTaskTest extends TestCase
             $taxClassList = $this->getTaxClassList($rate);
             $this->assertEquals(1, $taxClassList->getTotalCount());
             $taxClass = current($taxClassList->getItems());
-            $replTaxRate = $this->getTaxRate($replCountryCode, $rate, $scopeId);
+            $replTaxRate = $this->getTaxRate($replCountryCode, $rate);
             $this->assertNotNull($replTaxRate->getData('tax_calculation_rate_id'));
             $this->assertEquals($replTaxRate->getRate(), $rate->getTaxPercent());
             $taxRule = $this->getTaxRule($replTaxRate);
@@ -173,12 +173,12 @@ class TaxCreateTaskTest extends TestCase
         return $replCountryCode;
     }
 
-    public function getTaxRate($replCountryCode, $rate, $scopeId)
+    public function getTaxRate($replCountryCode, $rate)
     {
         $filters     = [
             [
                 'field' => 'code',
-                'value' => $replCountryCode->getCode() . '-*-*-' . $rate->getProductTaxGroup() . '-' . $scopeId,
+                'value' => $replCountryCode->getCode() . '-*-*-' . $rate->getProductTaxGroup(),
                 'condition_type' => 'eq'
             ],
         ];
